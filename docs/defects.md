@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-11-27: fifty nine closed, none partly closed, none open. Fifty nine entries in all.**
+**Status at 2026-11-29: sixty five closed, none partly closed, none open. Sixty five entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2551,3 +2551,85 @@ remembering: a bespoke script written to run one experiment inherited none of
 the standard script's environmental discipline, and the checks it did carry
 were all about the data and none about the conditions. Any future one-off run
 script copies the POWER capture first and the record counting second.
+
+## D60. A citation was declared missing on a search for strings the entry did
+not contain, and the false finding was acted on.
+
+**CLOSED 2026-11-29** Khayet and Morrison's ASPLOS 2026 paper was reported as
+absent from the bibliography and as the first omission a reviewer would name. It
+had been in refs.bib and cited in the introduction and the related work of both
+manuscripts for days. The search that produced the finding grepped the
+bibliography for TSO, the authors' host and the venue acronym, none of which the
+entry's fields contain, and read zero matches as zero coverage. The finding went
+into a commit message that is now public history, and a paragraph introducing
+the paper was added to main.tex, which then discussed the same work three times.
+The duplicate paragraph is removed and its second citation, Wang et al., which
+was genuinely new, is kept. A coverage check searches for the citation key or
+the title, never for a word the reviewer happens to associate with the work.
+
+## D61. The counts of checks and of defects were gated in one phrasing and
+stale in another, in both manuscripts.
+
+**CLOSED 2026-11-29** Both manuscripts said eleven checks and a defect register
+of 59 entries, which the gates verified, and the same documents also said
+"Seven automated checks run on every change" and "Sixteen are recorded at the
+time of writing", which no gate read. This is the pattern of D50, D51, D53 and
+D57 again: each fix closed the sentence that had failed and left the next
+phrasing of the same quantity open. check_claims_semantics.py now reads both
+quantities wherever a manuscript states them, and refuses either stale form when
+it is injected back.
+
+## D62. The barrier figure's caption contradicted its own axis.
+
+**CLOSED 2026-11-29** The figure is drawn in cycles per message and its axis says
+so. The caption in both manuscripts said nanoseconds, and described the figure as
+five correct rings and the cost floor when it shows four correct rings and the
+floor. The numbers in the caption are cycles and agree with the results file.
+Only the words around them were wrong, which is why no numeric gate could see it.
+
+## D63. Compressing the anonymised variant left its front matter promising
+results its body no longer contained.
+
+**CLOSED 2026-11-29** Cutting the arrival-clustering section to meet the page
+limit left that section's three headline numbers in the abstract and nowhere
+else. The store-side share, the statistic behind the second contribution, was
+stated only in the contribution list of both manuscripts and never in Results,
+while a later section told the reader Results had shown it. A related-work
+sentence still credited the capacity sweep with separating slot count from
+footprint, which H85 showed it does not do. And one sentence said the cost floor
+fails its checksum in 0 of 180 epochs, which reads as never failing, when it
+fails in all of them. The abstract no longer claims the arrival result in the
+variant, the share is restored to Results in both, and the two sentences are
+corrected. A cut to a manuscript is not finished until every forward and
+backward reference to the cut material has been read.
+
+## D64. Two claims were stated more broadly than their sources.
+
+**CLOSED 2026-11-29** Both manuscripts said every timed run on the M4 is taken
+on wall power and that the delivery script refuses to start otherwise. The
+run-length sweep predates the power field, and D59 records a later run whose
+script did not capture it; the sentence was false while the files it described
+said so honestly. It now claims wall power where the record shows it and names
+the two files that cannot. Separately, the manuscripts paraphrased Khayet and
+Morrison as leaving the performance of barriers to future work and main.tex said
+this paper measures exactly that. Their Section 4 defers the effect of TSO mode
+on barrier and atomic read-modify-write performance. Nothing here is measured in
+TSO mode, so the work is adjacent to theirs and not the measurement they
+deferred, and both manuscripts now say that. Paraphrasing the work of someone who
+may sit on the programme committee is checked against their text, not against
+memory of it.
+
+## D65. A bibliography regenerated outside build.sh put 21 rendered dashes into
+a committed file, and the dash gate could not see it.
+
+**CLOSED 2026-11-29** Adding two references, the bibliography was rebuilt with
+latexmk rather than with build.sh. bibtex writes every page range as the
+double-hyphen ligature and build.sh is the only thing that rewrites them, so the
+committed main.bbl went from none to 21, each rendering as an en dash in the
+paper. The anonymised variant's bibliography had the same 21, and no script had
+ever post-processed it. check_dashes.py read the .bib, which was clean, and not
+the .bbl, which is what reaches the page. Both bibliographies are rewritten with
+build.sh's own rules, main.bbl now differs from its last correct version only by
+the new entry, and the check reads every .bbl and refuses a single injected
+range. A gate that checks the source of a generated file and not the file
+itself passes exactly when a different route generates it.

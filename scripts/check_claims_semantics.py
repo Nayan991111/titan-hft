@@ -205,7 +205,8 @@ def main():
              "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
              "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
              "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40,
-             "fifty": 50}
+             "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
+             "ninety": 90}
 
     def as_count(tok: str) -> int:
         """Read a digit or a number word, compound forms included.
@@ -365,6 +366,31 @@ def main():
                     bad.append(
                         f"README says '{s}' where the paper's title says "
                         f"'{title.group(1)}' thresholds; the two must agree")
+
+    # The counts of checks and of defects were each gated in one phrasing, and
+    # both manuscripts carried a second phrasing that no check read: "Seven
+    # automated checks" when there were eleven, and "Sixteen are recorded" when
+    # there were fifty nine. Every earlier fix of this kind closed the phrasing
+    # that had failed and left the next one open. This reads the quantity
+    # wherever it is stated, in every manuscript, instead of one sentence.
+    n_checks = len(list((ROOT / "scripts").glob("check_*.py")))
+    n_defects = len(re.findall(r"^## D\d+", reg_raw, re.M))
+
+    def stated(tok: str) -> int:
+        v = as_count(tok)
+        return v if v >= 0 else as_count(tok.split()[-1])
+
+    for texf in sorted((ROOT / "docs" / "paper").glob("*.tex")):
+        body = " ".join(texf.read_text(encoding="utf-8").split())
+        for m in re.finditer(r"(\w+(?:[ -]\w+)?) automated checks", body):
+            if stated(m.group(1)) != n_checks:
+                bad.append(f"{texf.name} says '{m.group(0)}' and there are "
+                           f"{n_checks} checks in scripts/")
+        for m in re.finditer(r"(\w+(?:[ -]\w+)?) are recorded at the time of "
+                             r"writing", body):
+            if stated(m.group(1)) != n_defects:
+                bad.append(f"{texf.name} says '{m.group(0)}' and the defect "
+                           f"register has {n_defects} entries")
 
     print(f"table: {h} hypothesis rows, {e} exploratory rows")
     if bad:

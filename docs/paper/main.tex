@@ -54,8 +54,8 @@ costs 2.5766 times fewer cycles per message when the cursor line is contended
 and 2.7008 times more once it is resident in L1, each in 30 of 30 independent
 launches. That a store-release can cost more than a stronger barrier has been
 reported before without a condition; we measure three that decide it. Crossing the halves of the acquire-release pair localises the effect
-entirely to the store side, and ring capacity reverses it again,
-non-monotonically. Most of the difference is time spent waiting after an L1D
+entirely to the store side, and whether the slot array spans one
+cache line or two reverses it again. Most of the difference is time spent waiting after an L1D
 miss, a waiting ratio of 0.2338, whose cause we do not identify: controlling
 for duration leaves a coherence component too small to explain it. Separately,
 arrival clustering moves the tail further than any ordering construct here, and
@@ -117,9 +117,9 @@ Morrison~\cite{khayet2026arm} measure Apple M1 and M4 under Apple's
 runtime-configurable total store order mode against native Arm mode across 49
 application workloads, and conclude that the Arm memory model carries no
 inherent performance advantage on Apple silicon, with typical execution times
-within about 3 percent. They state that they leave the performance of atomic
-read-modify-write operations and memory barriers to future work, on the stated
-assumption that modern concurrent software is not bottlenecked on
+within about 3 percent. They leave the effect of that mode on
+atomic read-modify-write and memory barrier operations to future work, on the
+stated assumption that modern concurrent software will not be bottlenecked on
 synchronization. For the workloads they measure, that assumption is reasonable.
 For the loop measured here it is false, and we measure the fraction rather than
 asserting it: with ordering removed entirely the loop runs at 10.185 cycles per
@@ -136,7 +136,7 @@ bounds what ordering costs, and does not name a cheaper ring that exists.
 store-release can cost more than a stronger barrier is already
 reported~\cite{liu2020barriers,arden2023riscv}, without stating when, and
 Liu et al. recommend measuring it for that reason. The first condition measured
-here is caching state, and a second, ring capacity, appears in
+here is caching state, and a second, the ring's cache geometry, appears in
 Section~\ref{sec:cycles} and reverses the comparison again: substituting \texttt{dmb ish} and a plain store for the release
 store costs 2.5766 times fewer cycles per message when the cursor line is
 contended and 2.7008 times more when it is resident in L1, each at 30 of 30
@@ -280,15 +280,7 @@ that, because cost is not in its vocabulary. This paper measures the quantity
 the models leave out, on hardware, with the semantics held fixed by the models
 rather than argued about.
 
-Two 2026 studies measure the same silicon from different angles. Khayet and
-Morrison~\cite{khayet2026arm} compare Apple's runtime-configurable TSO mode
-against the Arm weak model across 49 applications and ask what weak
-consistency buys at application scale. The unit there is the application and
-the unit here is the construct: they measure whether weakness pays at all,
-while this paper measures what each ordering choice costs inside one hand-off
-loop and whether the ranking survives a change in cursor residency, in which
-half of the ring is modified, and in the ring's cache geometry. Wang et
-al.~\cite{wang2026charting} reverse engineer M4 cache behaviour to construct
+Wang et al.~\cite{wang2026charting} reverse engineer M4 cache behaviour to construct
 eviction sets, reading cycles through the same performance monitoring unit used
 here, and the difficulty they report in characterising this part is part of why
 the counter definitions in this study are treated as claims to be validated
@@ -500,8 +492,10 @@ Three relations to this work define its contribution.
 First, they explicitly leave the performance of atomic read-modify-write
 operations and memory barriers to future work; barriers appear in their study
 only as experimental controls, and acquire, release and sequentially consistent
-orderings are not measured. This paper measures exactly that, on one of the two
-parts they used.
+orderings are not measured. This paper measures what those constructs cost in Arm mode, on one of the two
+parts they used. That is adjacent to the question they deferred and not
+identical to it: they deferred how TSO mode changes the cost of barriers and
+atomic read-modify-write operations, and nothing here is measured in TSO mode.
 
 Second, the assumption under which that deferral is made, that modern
 concurrent software is not bottlenecked on synchronization, holds for their
@@ -709,12 +703,14 @@ the location moves between arms.
 
 \subsection{Thermal and power state}
 
-Every run that measures time on the M4 is taken on wall power, and the delivery
-script refuses to start otherwise. The power state is read at the start and at
-the end of each run and recorded in the results file. Files that predate the
-introduction of that field say so explicitly, and the two virtualised x86-64
-controls and the pure-computation calibration record that the field does not
-apply to them with the reason. No file is silent on it, which a gate enforces.
+Measurement runs on the M4 are made on wall power wherever the record can show
+it. The power state is read at the start and at the end of a run and written to
+its results file. Two runs cannot show it: the run-length sweep predates the
+field, and one later run went out on a delivery script that did not capture it,
+a defect the register records. Neither file is silent; each states that the
+state was not recorded and why. The two virtualised x86-64 controls and the
+pure-computation calibration record that the field does not apply to them, with
+the reason. No file is silent on it, which a gate enforces.
 
 Because \texttt{powermetrics} and Instruments take exclusive ownership of the
 performance monitoring unit, a counter run checks that neither is active before
@@ -731,7 +727,7 @@ refutation. Where a threshold failed, the registered consequence was followed
 rather than reinterpreted: the first three contributions of this paper are
 reported in cycles rather than nanoseconds for exactly that reason.
 
-Seven automated checks run on every change. They verify that no dash reaches the
+Eleven automated checks run on every change. Among other things they verify that no dash reaches the
 rendered document, that every number the manuscript asserts is either present in
 a results file or declared as derived, quoted or typeset with its source, that
 no line in a results file wears a record prefix without carrying data, that
@@ -743,7 +739,7 @@ because the mechanical ones passed for days while the paper compared the wrong
 statistic.
 
 Defects found during the work are published in the repository rather than
-silently corrected. Sixteen are recorded at the time of writing, and they
+silently corrected. Sixty five are recorded at the time of writing, and they
 include the ones that invalidated earlier claims of this paper, the one where a
 registered threshold was specified over the wrong set of arms, and the one where
 a validation returned a negative answer that nobody read.
@@ -755,7 +751,7 @@ Everything behind this paper is archived under a persistent identifier:
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
 committed records across 56 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 94 hypothesis rows, the defect register of 59 entries, the analysis
+table of 94 hypothesis rows, the defect register of 65 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -847,17 +843,25 @@ order of magnitude fewer cycles per message. The threshold was mis-specified
 and the failure is recorded as such; the pair it was meant to protect is within
 1.0086. From \texttt{results/\allowbreak 2026-11-21\_\allowbreak m4\_\allowbreak h77\_\allowbreak cycles.txt}.
 
+The figure also decomposes the pair. Its two middle arms each substitute
+\texttt{dmb ish} on one side only, so the load side and the store side can be
+charged separately. Taken as the median of the per-launch ratios, the
+store-side share of the contended difference is 1.0702, bootstrap interval
+[1.0621, 1.0866], at or above the registered 0.70 in 30 of 30 launches, while
+the load-side share is 0.2797 and reaches it in 0 of 30. From
+\texttt{results/\allowbreak 2026-11-17\_\allowbreak m4\_\allowbreak barrier.txt}.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig-barrier.pdf}
-\caption{Five correct rings and the cost floor, at both caching states, in
-nanoseconds per message from the earlier run that first showed the reversal.
+\caption{The four correct rings and the cost floor, at both caching states, in
+cycles per message, from the first run that showed the reversal.
 Contended the order is unordered 10.185, fencedstore 85.269, fenced 94.336,
 fencedload 183.800, acqrel 218.880; resident it is unordered 6.646, fencedload
 8.021, acqrel 8.053, fenced 20.567, fencedstore 22.120. The two arms that form
 the comparison exchange places between the panels. Drawn from
-\texttt{results/\allowbreak 2026-11-17\_\allowbreak m4\_\allowbreak barrier.txt}; the cycle-level replication of the
-same comparison is in Section~\ref{sec:cycles}.}
+\texttt{results/\allowbreak 2026-11-17\_\allowbreak m4\_\allowbreak barrier.txt}; the 30-launch replication with the
+counters read directly is in Section~\ref{sec:cycles}.}
 \label{fig:barrier}
 \end{figure}
 
