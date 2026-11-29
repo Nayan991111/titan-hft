@@ -300,11 +300,11 @@ def main():
                 bad.append(f"{texf.name} says '{n} thresholds' in its body but "
                            f"'{tm.group(1)}' in its title")
 
-    # Only main.tex was ever checked. While compressing the ISPASS variant a
+    # Only main.tex was ever checked. While compressing the anonymised variant a
     # citation key was written from memory, hoefler2015scientific, which does
     # not exist in refs.bib and never did: the paper has no Hoefler entry. It
     # reached a compiled PDF and was caught by a LaTeX warning rather than by
-    # anything here, because ispass.tex is not a gated file. A fabricated
+    # anything here, because the anonymised variant's source is not a gated file. A fabricated
     # citation is the one error this project cannot afford, so every .tex in
     # docs/paper is now checked, not the one that happens to be the main
     # document. D56.

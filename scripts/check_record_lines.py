@@ -108,7 +108,7 @@ def main():
     defects = (root / "docs" / "defects.md").read_text(encoding="utf-8")
     entries = defects.count("**CLOSED")
     art = []
-    # D53 added this check and pointed it at main.tex alone. The ISPASS variant
+    # D53 added this check and pointed it at main.tex alone. The anonymised variant
     # then carried a defect count of 54 against a register of 56 for a day,
     # because a variant created after a gate was written inherits nothing. The
     # same shape as D51 and D56. Every manuscript in docs/paper is checked now,

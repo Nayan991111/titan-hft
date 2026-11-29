@@ -323,7 +323,7 @@ reader's light or dark theme.
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line, so H84's sign change is cache geometry and not capacity
 - [ ] Time constant of the keep-warm effect, with the period swept and its energy cost measured (H34 established the effect, not its time constant)
 - [ ] Scheduler study: core migrations and preemption tails without thread affinity, over long runs (H64 covers preemption under the protocol, not migration)
-- [ ] arXiv announcement, then IEEE ISPASS, then the gate suite to JOSS as software
+- [ ] arXiv announcement, a peer-reviewed venue, then the gate suite to JOSS as software
 
 ## Reproduce
 

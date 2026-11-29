@@ -2406,7 +2406,7 @@ was removed. One to three instructions of difference accompany a factor of 21
 in cycles, and that disproportion is the argument: if the unordered arm were
 cheap because less work happens, the instruction counts would show it.
 
-The subsection is added to the manuscript and to the ISPASS variant. It is a
+The subsection is added to the manuscript and to the anonymised variant. It is a
 reading of data already committed, not a new measurement.
 
 Two of the four totals were declared to check_provenance.py as cited directly
@@ -2418,7 +2418,7 @@ now declared as derived sums with the arithmetic written out. The gate caught
 its own author attempting the substitution it was built to stop, which is the
 only evidence that matters for whether a check works.
 
-## D56. A citation key was written from memory into the ISPASS variant and the
+## D56. A citation key was written from memory into the anonymised variant and the
 ## reference it named does not exist
 
 **CLOSED 2026-11-26** While compressing Related Work for the nine-page variant,
@@ -2432,7 +2432,7 @@ bibliography carries is exactly the distance that fabricates a citation.
 It reached a compiled PDF. Nothing in this project caught it. It surfaced as a
 LaTeX warning about an undefined citation, which is visible only to whoever
 reads the build log, and the eleven gates said nothing because every one of
-them reads main.tex and ispass.tex is not a gated file. The variant was created
+them reads main.tex and the anonymised variant's source is not a gated file. The variant was created
 three commits ago and inherited none of the protection the manuscript has.
 
 A fabricated citation is the single error this project cannot afford. Every
@@ -2448,15 +2448,15 @@ check_claims_semantics.py now reads every .tex file in docs/paper rather than
 the main document, collects every cite key, and refuses any that refs.bib does
 not define. Confirmed both ways. The general lesson is the one this register
 keeps recording in different forms: a check written for the artifact that
-exists does not cover the artifact added later, and the ISPASS variant will
+exists does not cover the artifact added later, and the anonymised variant will
 need the rest of the gates pointed at it before it is submitted.
 
-## D57. The ISPASS variant carried a defect count two behind the register, and
+## D57. The anonymised variant carried a defect count two behind the register, and
 ## the gate written the day before to stop that read only the main manuscript
 
 **CLOSED 2026-11-27** D53 found three stale numbers in the manuscript's
 Artifact subsection and added a check comparing them to the files that own
-them. That check read main.tex. The ISPASS variant, created three commits
+them. That check read main.tex. The anonymised variant, created three commits
 later, inherited the paragraph and then diverged: it said a defect register of
 54 entries while the register held 56.
 
@@ -2481,14 +2481,14 @@ the one that had failed.
 
 The variant is also now anonymised for double-blind review. The author block
 reads anonymous, and the Artifact subsection states the intent to open-source
-on acceptance rather than naming the repository, which is what the ISPASS
+on acceptance rather than naming the repository, which is what the venue
 submission instructions ask for in place of an identifying URL. No name,
 affiliation, identifier or repository link remains in it.
 
 ## D58. The conclusion of both manuscripts contradicted their own title, in a
 ## document already archived under a DOI
 
-**CLOSED 2026-11-27** The closing paragraph of main.tex and of the ISPASS
+**CLOSED 2026-11-27** The closing paragraph of main.tex and of the anonymised
 variant read "Five pre-registered thresholds were honoured exactly and tested
 the wrong quantity". The title of both says eight, the discussion says eight,
 and the register holds eight. The taxonomy grew from five to seven and then to
