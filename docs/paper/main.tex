@@ -193,8 +193,8 @@ committed data rather than quoted from a summary.
 
 \item \textbf{A protocol built so the conclusions survive the hazard.} Every
 comparison here is pre-registered with pass and fail thresholds fixed before
-the run, measured over independent process launches, 30 for every comparison
-but the run-length sweep, which used 20 at each of its four message counts,
+the run, measured over independent process launches, 30 for the ordering comparisons and 20 for the run-length, wait-strategy,
+capacity and padding sweeps,
 paired within each launch and tested with an exact two-sided sign test for
 which 21 of 30 is the p < 0.05 threshold. Every figure regenerates from the committed
 measurement files with one command.
@@ -247,7 +247,10 @@ clock measured in its own arm rather than a nominal figure. Drawn from
 \end{figure}
 
 The results are from one Apple M4 in one fanless chassis, one ring, one padding
-and one wait strategy, on performance cores. Figure~\ref{fig:clock} shows that the compared arms
+and, outside the wait-strategy sweep, one wait strategy, on performance cores.
+Placement is requested through the highest quality-of-service class, because
+the system refuses a thread affinity policy on this part, so it is a request
+the scheduler may override rather than a guarantee. Figure~\ref{fig:clock} shows that the compared arms
 ran at comparable clocks, so the cycle comparisons are not frequency
 differences in disguise. A cross-architecture control on
 x86-64 is reported, and it is reported with the limitation that the host is
@@ -524,13 +527,11 @@ reproduces the short run's answer.
 
 Every measurement reported as ours was taken on one machine, an Apple MacBook
 Air identifying as Mac16,13 with an M4 and ten cores, four of them performance
-cores, under macOS 27.2.1. Two operating system builds appear in the record,
-26B123 and 26B131, because the system updated between two runs partway through
-the work. The consequence was measured rather than assumed: the affected result
+cores, under macOS 27.2, build 26B123, and from partway through the work
+27.2.1, build 26B131, after the system updated between two runs. The consequence was measured rather than assumed: the affected result
 was replicated in full on the newer build, and every registered part of it
 reproduced. The toolchain is a single \texttt{rustc} 1.92.0. The part is
-fanless, which is not incidental: it is the reason run length changes a
-comparison here and the reason the thermal state of a run is recorded with it.
+fanless, which is why the thermal state of a run is recorded with it.
 
 Where a second platform appears it is labelled as such and used only as a
 control. Those runs are on virtualised x86-64 hosts, for which no power state
@@ -565,8 +566,13 @@ passes 180 of 180. Reporting it as an alternative would be reporting a ring that
 does not work.
 
 Each ordering is run in two caching states, with the cursor line contended
-between cores and with it resident in L1, and under three waiting strategies, a
-bare spin, a spin with \texttt{isb}, and \texttt{wfe} on a watched address. The
+between cores and with it resident in L1, and under four waiting strategies: a bare spin, a spin with \texttt{isb}, a
+\texttt{yield} hint, and \texttt{wfe} after arming the exclusive monitor on
+the cursor line with \texttt{ldxr}, the sequence Linux uses in its
+\texttt{\_\_cmpwait}. Contended means each side reads the other's cursor on
+every message. Resident means each side keeps a private copy of the other's
+cursor and rereads the shared one only when the copy says the ring is full or
+empty. The slots live in a separate pinned region, never on a cursor line. The
 memory the ring uses is pinned before timing: the probe confirms 4096 of 4096
 pages of a 64\,MiB region resident under \texttt{mlock}, with zero minor and
 zero major faults taken during the hot write loop, on a part whose pages are
@@ -680,8 +686,13 @@ in. It is also what forced the decay-rate ladder to be added as a parameter
 rather than run as separate processes: several arrival kernels have to exist
 inside one launch for the pairing to hold.
 
-Unless a row states otherwise, a comparison runs 30 launches of three epochs
-each at ten million messages. The run-length sweep uses 20 launches at each of
+The ordering comparison and its replications run 30 launches of three epochs
+each at ten million messages. The wait-strategy, capacity and padding sweeps
+run 20 launches and the ordering-strength sweep 30, each of three epochs at
+two million messages. There the contended acquire-release arm costs 204.493
+cycles per message against 218.880 at ten million, consistent with the
+run-length effect of Section~\ref{sec:runlength}; every ratio is formed
+within a launch, so no comparison crosses run lengths. The run-length sweep uses 20 launches at each of
 its four message counts, which the abstract states rather than averaging over.
 Verdicts use the exact two-sided sign test on the per-launch direction, for
 which 21 of 30 is the threshold at $p < 0.05$. We report the count and the exact
@@ -739,7 +750,7 @@ because the mechanical ones passed for days while the paper compared the wrong
 statistic.
 
 Defects found during the work are published in the repository rather than
-silently corrected. Sixty five are recorded at the time of writing, and they
+silently corrected. Seventy are recorded at the time of writing, and they
 include the ones that invalidated earlier claims of this paper, the one where a
 registered threshold was specified over the wrong set of arms, and the one where
 a validation returned a negative answer that nobody read.
@@ -751,7 +762,7 @@ Everything behind this paper is archived under a persistent identifier:
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
 committed records across 56 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 94 hypothesis rows, the defect register of 65 entries, the analysis
+table of 94 hypothesis rows, the defect register of 70 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -846,7 +857,8 @@ and the failure is recorded as such; the pair it was meant to protect is within
 The figure also decomposes the pair. Its two middle arms each substitute
 \texttt{dmb ish} on one side only, so the load side and the store side can be
 charged separately. Taken as the median of the per-launch ratios, the
-store-side share of the contended difference is 1.0702, bootstrap interval
+store-side share of the contended difference, the saving from fencing the
+store alone over the saving from fencing both sides, is 1.0702, bootstrap interval
 [1.0621, 1.0866], at or above the registered 0.70 in 30 of 30 launches, while
 the load-side share is 0.2797 and reaches it in 0 of 30. From
 \texttt{results/\allowbreak 2026-11-17\_\allowbreak m4\_\allowbreak barrier.txt}.
@@ -910,13 +922,14 @@ moves magnitudes and moves neither the ordering nor the direction. From
 
 \subsection{How long the run lasted decides which construct a reader would
 choose}
+\label{sec:runlength}
 
 The results above are all measured at ten million messages per epoch. That
 choice is not neutral, and the size of the effect it carries is the largest
 single number in this paper.
 
 Figures~\ref{fig:runlength} and~\ref{fig:ordering} show the sweep. Sweeping run length with everything else fixed, the cost of the
-acquire-release ring with the cursor line contended is 21.930 nanoseconds per
+acquire-release ring with the cursor line contended is 21.930 cycles per
 message at 200,000 messages, 133.860 at one million, 216.195 at five million
 and 221.990 at ten million. The same ring with the line resident moves the
 other way, 13.180, 19.370, 8.185 and 8.170. The ratio between the two caching
@@ -937,14 +950,18 @@ al.~\cite{mytkowicz2009wrong} established that an innocuous choice in an
 experimental setup can reverse a conclusion, and found that none of 133 papers
 they surveyed from ASPLOS, PACT, PLDI and CGO accounted for it. Run length is
 such a choice, and on this part it is worth a factor of 16.33. Emurian et
-al.~\cite{emurian2014pitfalls} identify the mechanism, which is that the core
+al.~\cite{emurian2014pitfalls} describe the mechanism, which is that the core
 clock responds to how long a core has been busy rather than to how much work it
 was given, and bound the resulting distortion at about 8 percent on a
 server-class part with up to 5.8 percent error on a nominal two times speedup.
-On a fanless M4 the same mechanism produces 16.33 times, two orders of
-magnitude larger, and it reverses conclusions rather than inflating margins. A
-fanless part has no mechanism for sustaining a clock under load other than
-lowering it.
+On this part the measuring core runs at 1.085\,GHz at 200,000 messages and
+4.332\,GHz at five million: a short run ends before the governor raises the
+clock, and a core waiting on memory spends more cycles for the same time at a
+higher clock. That accounts for a factor of 3.99 and not for the rest. In
+nanoseconds the contended acquire-release arm goes from 20.068 to 51.007 per
+message while the fenced arm goes from 45.075 to 22.726, so the ranking
+inverts in time as well as in cycles, and nothing measured here explains that
+part.
 
 The power state of that sweep was not recorded, because the harness began
 capturing it two days afterwards, and on a fanless machine the power state
@@ -958,7 +975,7 @@ a gate checks every claim about it against the file. From
 \centering
 \includegraphics[width=\columnwidth]{fig-runlength.pdf}
 \caption{Cost per message against run length, at both caching states. The
-contended arm rises from 21.930 to 221.990 nanoseconds per message while the
+contended arm rises from 21.930 to 221.990 cycles per message while the
 resident arm falls from 13.180 to 8.170, so the ratio between them moves from
 1.66 to 27.17. Drawn from
 \texttt{results/\allowbreak 2026-11-16\_\allowbreak m4\_\allowbreak runlength.txt}.}
@@ -969,7 +986,7 @@ resident arm falls from 13.180 to 8.170, so the ratio between them moves from
 \centering
 \includegraphics[width=\columnwidth]{fig-ordering.pdf}
 \caption{The ranking of three orderings inverts with run length. At 200,000
-messages the costs are 21.930, 86.280 and 178.795 nanoseconds per message for
+messages the costs are 21.930, 86.280 and 178.795 cycles per message for
 acquire-release, fenced and sequentially consistent; at ten million they are
 221.990, 99.185 and 221.250. A benchmark that stops early recommends the
 opposite construct to one that does not. Drawn from
@@ -1061,9 +1078,9 @@ acquire load paired with a barrier and a plain store.
 
 A third arm settles it, and it required no new code. Rust's sequentially
 consistent ordering lowers on this part to \texttt{ldar}, the RCsc acquire,
-which orders against earlier loads in a way \texttt{ldapr} does not. It is
-strictly stronger than the acquire-release arm's load and it carries no
-explicit barrier, so it sits between the two arms in ordering strength. The
+which orders against earlier loads in a way \texttt{ldapr} does not. It is strictly stronger than the acquire-release arm's load, and its stores are
+the same \texttt{stlr} and \texttt{stlur} that arm uses, so the two differ in
+the load alone. The
 implementation existed from the start and no arm list had ever dispatched it.
 
 Contended, the three arms cost 204.493, 201.900 and 89.338 cycles per message
@@ -1082,8 +1099,7 @@ separated them this would have contradicted it.
 
 So the ordering strength of the acquire is not what this paper is measuring.
 Section~\ref{sec:cycles} reached the same place by decomposing the pair and
-swapping one side at a time; this reaches it by adding a third ordering policy
-that shares none of those arms. Both say the cost is on the store side.
+swapping one side at a time; this reaches it by holding the store fixed and strengthening only the load. Both say the cost is on the store side.
 
 \subsection{The comparison does not depend on how the consumer waits}
 \label{sec:wait}
@@ -1434,6 +1450,13 @@ and the register that records them is published with the paper so that the
 failure mode can be criticised rather than inferred. Pre-registration in
 systems measurement prevents a threshold from moving. It does not prevent a
 threshold from pointing somewhere else, and that needs a separate discipline.
+
+\section*{Use of Generative AI}
+All measurements were run by the author on the author's own hardware, and every reported
+number is checked by automated scripts against the committed result files.
+Generative AI tools assisted with writing and reviewing code, drafting and
+editing text, and checking references. The author reviewed all of it and takes full
+responsibility for the content.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

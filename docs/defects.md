@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-11-29: sixty five closed, none partly closed, none open. Sixty five entries in all.**
+**Status at 2026-11-30: seventy closed, none partly closed, none open. Seventy entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2633,3 +2633,65 @@ build.sh's own rules, main.bbl now differs from its last correct version only by
 the new entry, and the check reads every .bbl and refuses a single injected
 range. A gate that checks the source of a generated file and not the file
 itself passes exactly when a different route generates it.
+
+## D66. The run-length costs were printed as nanoseconds; the file records cycles.
+
+**CLOSED 2026-11-30** Both manuscripts gave the run-length sweep, 21.930 rising
+to 221.990 for the contended arm and the three-ordering ranking, in nanoseconds
+per message, in the prose and in two captions. The results file records them as
+cycles per message and the figure axes said so. A paper whose method rests on
+cycles and nanoseconds not being interchangeable printed one as the other, and
+every gate passed, because each checked that a number appeared in its source
+file and none checked the unit written beside it. An outside reader caught it by
+dividing one section's cycles by its clock and comparing the result with this
+section's figure. The units are corrected, and a check now refuses a number
+written as nanoseconds per message unless some results file records it on a line
+measured in nanoseconds.
+
+## D67. The run-length mechanism was attributed to the fanless chassis.
+
+**CLOSED 2026-11-30** The manuscripts said the fanless part produced the 16.33
+times spread and that a fanless part can only sustain a clock by lowering it.
+The results file says something narrower. The core runs at 1.085 GHz at 200,000
+messages and 4.332 GHz at five million because a short run ends before the
+governor raises the clock, which is a ramp up from idle and not throttling, and
+it accounts for a factor of 3.99. The nanosecond divergence, the acquire-release
+arm slowing from 20.068 to 51.007 while the fenced arm speeds from 45.075 to
+22.726, is recorded there as unexplained. The paper claimed more than its own
+file. Both manuscripts now state the ramp, its size and the unexplained part,
+and no longer say the chassis is why run length matters.
+
+## D68. Four sweeps ran at two million messages under a method that said ten.
+
+**CLOSED 2026-11-30** The method said a comparison runs 30 launches at ten
+million messages unless a row states otherwise, and the contributions said 30
+launches for every comparison but the run-length sweep. The wait-strategy,
+capacity and padding sweeps ran 20 launches and the ordering-strength sweep 30,
+all at two million messages, and no row said so. Every ratio in them is formed
+within a launch, so no verdict changes, but their absolute costs, 204.493 cycles
+for the contended acquire-release arm against 218.880 at ten million, were left
+for a reader to reconcile with no stated reason, after the paper had shown that
+run length moves cycle counts. Both manuscripts now state each sweep's launches
+and length. A check now refuses a manuscript that quotes a run's numbers without
+stating that run's message count.
+
+## D69. The anonymised variant kept method text for experiments it had cut.
+
+**CLOSED 2026-11-30** Compressing to nine pages removed the arrival-process
+results and the x86-64 control, and D63 removed the promises those cuts left in
+the abstract. The method and related work still described them: the arrival
+schedules with four queueing references, the decay-rate ladder, a tail-estimation
+subsection whose quantiles no result reports, the exchange data, and a
+virtualised x86-64 control with no numbers anywhere in the paper. All of it is
+removed, and the four references with it. Separately, both manuscripts listed
+three wait strategies where four were measured, and the scope sentence said one
+wait strategy in a paper with a wait-strategy sweep; both are corrected, and the
+two caching states, the wfe sequence and the performance-core request are now
+stated rather than left for a reader to infer.
+
+## D70. The platform line gave one operating system version for two builds.
+
+**CLOSED 2026-11-30** The manuscripts said macOS 27.2.1 and then named builds
+26B123 and 26B131. The results headers record 26B123 as 27.2 and 26B131 as
+27.2.1. A reader matching build to version would find the first run on a version
+the paper did not name. Both are now stated as recorded.

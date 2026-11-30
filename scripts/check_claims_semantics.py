@@ -404,6 +404,51 @@ def main():
             if int(m.group(1)) != n_defects:
                 bad.append(f"CITATION.cff says {m.group(0)}; the register has {n_defects}")
 
+    # D66: the run-length costs were printed as nanoseconds and the file
+    # records cycles. Every number checked against its file and nothing checked
+    # the unit beside it. A number written as nanoseconds per message must sit
+    # on a results line measured in nanoseconds.
+    res_lines = []
+    for rf in sorted((ROOT / "results").glob("*.txt")):
+        res_lines += rf.read_text(encoding="utf-8", errors="replace").splitlines()
+    ns_line = re.compile(r"ns_per_msg|\bns\b|nanosecond", re.I)
+
+    def on_ns_line(num: str) -> bool:
+        pat = re.compile(r"(?<![\d.])" + re.escape(num) + r"(?![\d])")
+        return any(pat.search(ln) and ns_line.search(ln) for ln in res_lines)
+
+    # D68: four sweeps ran at two million messages under a method that said
+    # ten. A run whose numbers the manuscript quotes must have its message
+    # count stated in it.
+    count_words = {10000000: "ten million", 5000000: "five million",
+                   2000000: "two million", 1000000: "one million",
+                   200000: "200,000"}
+    runs = {}
+    for rf in sorted((ROOT / "results").glob("*.txt")):
+        txt = rf.read_text(encoding="utf-8", errors="replace")
+        mm = re.search(r"^bd_config messages=(\d+)", txt, re.M)
+        if mm:
+            runs[rf.name] = (int(mm.group(1)), set(re.findall(r"(?<![\d.])\d+\.\d{3,}(?![\d])", txt)))
+    seen_in = {}
+    for name, (_, nums) in runs.items():
+        for x in nums:
+            seen_in.setdefault(x, set()).add(name)
+    for texf in sorted((ROOT / "docs" / "paper").glob("*.tex")):
+        body = "\n".join(ln.split("%")[0] if not ln.lstrip().startswith("%") else ""
+                         for ln in texf.read_text(encoding="utf-8").splitlines())
+        flat = " ".join(body.split())
+        for m in re.finditer(r"(\d+\.\d+)(?: to (\d+\.\d+))? nanoseconds per message", flat):
+            for num in filter(None, m.groups()):
+                if not on_ns_line(num):
+                    bad.append(f"{texf.name} gives {num} as nanoseconds per message "
+                               f"and no results line records it in nanoseconds")
+        tex_nums = set(re.findall(r"(?<![\d.])\d+\.\d{3,}(?![\d])", flat))
+        for name, (n, nums) in runs.items():
+            own = {x for x in nums if seen_in[x] == {name}} & tex_nums
+            if len(own) >= 3 and count_words.get(n, f"{n:,}") not in flat:
+                bad.append(f"{texf.name} quotes {len(own)} numbers from {name}, which "
+                           f"ran at {n} messages, and never states that count")
+
     print(f"table: {h} hypothesis rows, {e} exploratory rows")
     if bad:
         for b in bad:
