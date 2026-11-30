@@ -196,7 +196,7 @@ comparison here is pre-registered with pass and fail thresholds fixed before
 the run, measured over independent process launches, 30 for the ordering comparisons and 20 for the run-length, wait-strategy,
 capacity and padding sweeps,
 paired within each launch and tested with an exact two-sided sign test for
-which 21 of 30 is the p < 0.05 threshold. Every figure regenerates from the committed
+which 21 of 30 is the $p < 0.05$ threshold. Every figure regenerates from the committed
 measurement files with one command.
 \end{itemize}
 
@@ -750,7 +750,7 @@ because the mechanical ones passed for days while the paper compared the wrong
 statistic.
 
 Defects found during the work are published in the repository rather than
-silently corrected. Seventy are recorded at the time of writing, and they
+silently corrected. Seventy two are recorded at the time of writing, and they
 include the ones that invalidated earlier claims of this paper, the one where a
 registered threshold was specified over the wrong set of arms, and the one where
 a validation returned a negative answer that nobody read.
@@ -762,7 +762,7 @@ Everything behind this paper is archived under a persistent identifier:
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
 committed records across 56 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 94 hypothesis rows, the defect register of 70 entries, the analysis
+table of 94 hypothesis rows, the defect register of 72 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -1313,7 +1313,8 @@ and appeals to a result derived from the other inherits that error.
 
 \subsection{Scope}
 
-Every measurement is from one machine, one part, one operating system build and
+Every measurement is from one machine, one part, two builds of one operating system
+and
 one compiler version, all recorded in the header of each results file. We make
 no claim about other Apple silicon generations, about parts with active cooling,
 or about other architectures beyond the two cross-architecture runs that are

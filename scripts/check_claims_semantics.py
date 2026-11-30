@@ -449,6 +449,17 @@ def main():
                 bad.append(f"{texf.name} quotes {len(own)} numbers from {name}, which "
                            f"ran at {n} messages, and never states that count")
 
+    # D71: p < 0.05 in text mode rendered as p ¡ 0.05. The source looked right.
+    for texf in sorted((ROOT / "docs" / "paper").glob("*.tex")):
+        for i, ln in enumerate(texf.read_text(encoding="utf-8").splitlines(), 1):
+            if ln.lstrip().startswith("%"):
+                continue
+            s2 = re.sub(r"(?<!\\)%.*", "", ln)
+            s2 = re.sub(r"\$[^$]*\$|\\url\{[^}]*\}|\\href\{[^}]*\}", "", s2)
+            if re.search(r"[<>]", s2):
+                bad.append(f"{texf.name}:{i} has < or > outside math mode, which "
+                           f"renders as an inverted punctuation mark")
+
     print(f"table: {h} hypothesis rows, {e} exploratory rows")
     if bad:
         for b in bad:

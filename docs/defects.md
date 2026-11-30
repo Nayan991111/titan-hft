@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-11-30: seventy closed, none partly closed, none open. Seventy entries in all.**
+**Status at 2026-11-30: seventy two closed, none partly closed, none open. Seventy two entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2695,3 +2695,25 @@ stated rather than left for a reader to infer.
 26B123 and 26B131. The results headers record 26B123 as 27.2 and 26B131 as
 27.2.1. A reader matching build to version would find the first run on a version
 the paper did not name. Both are now stated as recorded.
+
+## D71. A less-than sign in running text rendered as an inverted exclamation mark.
+
+**CLOSED 2026-11-30** The contributions of both manuscripts wrote p < 0.05 in
+text mode. Under the default font encoding that glyph is an inverted exclamation
+mark, so every rendered copy since the sentence was written printed p ¡ 0.05,
+three pages before the method section printed the same threshold correctly in
+math mode. Every check read the source, in which the sentence looks right. It is
+now in math mode in both, and a check refuses a less-than or greater-than sign
+outside math in any manuscript.
+
+## D72. D69's sweep missed a sentence, and the scope contradicted the platform.
+
+**CLOSED 2026-11-30** D69 removed the x86-64 control from the anonymised
+variant's method and threats but left the closing words of its scope paragraph,
+which still excluded architectures beyond two cross-architecture control runs
+the paper no longer reports. The same sentence, in both manuscripts, said every
+measurement came from one operating system build, while the platform paragraph
+three pages earlier names two. An outside review found the first; the second was
+found rereading the sentence to fix it. Both are corrected. A removal is checked
+by searching for every phrase that names the removed thing, not only the
+paragraphs that were edited.
