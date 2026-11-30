@@ -181,9 +181,11 @@ TYPESETTING: dict[str, str] = {}
 # and the resolved target is checked below against the string that follows it
 # in the manuscript.
 IDENTIFIER: dict[str, str] = {
-    # The Zenodo archive of this project. The full identifier is
-    # 10.5281/zenodo.24490481 and 10.5281 is Zenodo's DOI prefix.
-    "10.5281": "10.5281/zenodo.24490481",
+    # The Zenodo concept record of this project, which always resolves to the
+    # newest version. Citing a version record froze the paper to a snapshot
+    # that stopped reproducing it within a week. The full identifier is
+    # 10.5281/zenodo.24490480 and 10.5281 is Zenodo's DOI prefix.
+    "10.5281": "10.5281/zenodo.24490480",
 }
 
 

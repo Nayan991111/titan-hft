@@ -392,6 +392,18 @@ def main():
                 bad.append(f"{texf.name} says '{m.group(0)}' and the defect "
                            f"register has {n_defects} entries")
 
+    # CITATION.cff is what the repository's "Cite this repository" button
+    # shows, and it said 44 defects when the register held 65. No check read it.
+    cff = ROOT / "CITATION.cff"
+    if cff.exists():
+        ct = " ".join(cff.read_text(encoding="utf-8").split())
+        for m in re.finditer(r"(\d+) pre-registered hypothesis rows", ct):
+            if int(m.group(1)) != h:
+                bad.append(f"CITATION.cff says {m.group(0)}; the register has {h}")
+        for m in re.finditer(r"register of (\d+) logged defects", ct):
+            if int(m.group(1)) != n_defects:
+                bad.append(f"CITATION.cff says {m.group(0)}; the register has {n_defects}")
+
     print(f"table: {h} hypothesis rows, {e} exploratory rows")
     if bad:
         for b in bad:

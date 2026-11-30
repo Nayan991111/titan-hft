@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/language-Rust-b7410e" alt="Language: Rust">
   <a href="docs/experiments.md"><img src="https://img.shields.io/badge/hypotheses-pre--registered-2a78d6" alt="Hypotheses pre-registered"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0ca30c" alt="License: MIT"></a>
-  <a href="https://doi.org/10.5281/zenodo.24490481"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24490481.svg" alt="DOI: 10.5281/zenodo.24490481"></a>
+  <a href="https://doi.org/10.5281/zenodo.24490480"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24490480.svg" alt="DOI: 10.5281/zenodo.24490480"></a>
 </p>
 
 ## The paper
@@ -41,8 +41,8 @@ can adopt them without taking anything else from this one.
   title   = {Titan: cycle-level measurement of market-data handling
              and inter-core hand-off on Apple M4},
   year    = {2026},
-  version = {1.0.0},
-  doi     = {10.5281/zenodo.24490481},
+  version = {1.1.0},
+  doi     = {10.5281/zenodo.24490480},
   url     = {https://github.com/Nayan991111/titan-hft}
 }
 ```
@@ -318,7 +318,7 @@ reader's light or dark theme.
 - [x] Whether the barrier wins by suppressing the issue rate, where the unaccounted cycles go, and whether the frontend stall belongs to the ordering construct or to the `isb` in the wait loop (H86 to H89). It belongs to the wait loop, and one earlier exclusion was withdrawn
 - [x] Where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90). It sits with the weak end: strengthening the acquire costs 1.3%, moving the ordering to the store side costs a factor of 2.29
 - [x] Final protocol: 30 independent launches per configuration on wall power, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
-- [x] Paper written: 15 pages, 31 verified references, archived under [10.5281/zenodo.24490481](https://doi.org/10.5281/zenodo.24490481)
+- [x] Paper written: 15 pages, 31 verified references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line, so H84's sign change is cache geometry and not capacity
 - [ ] Time constant of the keep-warm effect, with the period swept and its energy cost measured (H34 established the effect, not its time constant)
 - [ ] Scheduler study: core migrations and preemption tails without thread affinity, over long runs (H64 covers preemption under the protocol, not migration)
