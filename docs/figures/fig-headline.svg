@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="490" viewBox="0 0 980 490" role="img" aria-labelledby="ht hd">
+<title id="ht">One substitution, two opposite verdicts, decided by where one cache line lives</title>
+<desc id="hd">Cursor line contended: fenced store 2.5766x cheaper, 30 of 30 independent launches, sign test p = 1.86e-09; Cursor line resident in L1: fenced store 2.7008x dearer, 30 of 30 independent launches, sign test p = 1.86e-09</desc>
+<style>
+  .bg { fill: #fcfcfb; } .frame { fill: none; stroke: #e4e3df; }
+  .t1 { fill: #0b0b0b; } .t2 { fill: #52514e; } .t3 { fill: #75746f; }
+  .grid { stroke: #e4e3df; stroke-width: 1; } .axis { stroke: #b9b8b2; stroke-width: 1; }
+  .ref { stroke: #b9b8b2; stroke-width: 1; stroke-dasharray: 4 3; }
+  .band { fill: #2a78d6; opacity: 0.06; }
+  .l1 { stroke: #2a78d6; } .l2 { stroke: #eb6834; } .l3 { stroke: #1baf7a; }
+  .f1 { fill: #2a78d6; } .f2 { fill: #eb6834; } .f3 { fill: #1baf7a; }
+  .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .thin { fill: none; stroke-width: 1.6; stroke-dasharray: 5 3; }
+  .ring { stroke: #fcfcfb; stroke-width: 2; }
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+@media (prefers-color-scheme: dark) {
+  .bg { fill: #151515; } .frame { stroke: #2c2c2a; }
+  .t1 { fill: #f0efec; } .t2 { fill: #c3c2b7; } .t3 { fill: #898781; }
+  .grid { stroke: #2c2c2a; } .axis { stroke: #383835; } .ref { stroke: #383835; }
+  .band { fill: #3987e5; opacity: 0.10; }
+  .l1 { stroke: #3987e5; } .l2 { stroke: #d95926; } .l3 { stroke: #199e70; }
+  .f1 { fill: #3987e5; } .f2 { fill: #d95926; } .f3 { fill: #199e70; }
+  .ring { stroke: #151515; }
+}
+</style>
+<rect class="bg" x="0" y="0" width="980" height="490"/>
+<text class="t1" x="24" y="30" font-size="16" font-weight="500">Replacing a store-release with dmb ish and a plain store: the verdict reverses with one cache line</text>
+<text class="t3" x="24" y="50" font-size="12">Each dot is one independent launch: fenced-store cost over store-release cost, median of 3 epochs of 10,000,000 messages, fanless Apple M4.</text>
+<line class="grid" x1="236.0" y1="92" x2="236.0" y2="414"/>
+<text class="t3" x="236.0" y="432" font-size="11" text-anchor="middle">0.25x</text>
+<line class="grid" x1="412.0" y1="92" x2="412.0" y2="414"/>
+<text class="t3" x="412.0" y="432" font-size="11" text-anchor="middle">0.5x</text>
+<line class="ref" x1="588.0" y1="92" x2="588.0" y2="414"/>
+<text class="t3" x="588.0" y="432" font-size="11" text-anchor="middle">1x</text>
+<line class="grid" x1="764.0" y1="92" x2="764.0" y2="414"/>
+<text class="t3" x="764.0" y="432" font-size="11" text-anchor="middle">2x</text>
+<line class="grid" x1="940.0" y1="92" x2="940.0" y2="414"/>
+<text class="t3" x="940.0" y="432" font-size="11" text-anchor="middle">4x</text>
+<text class="t2" x="588.0" y="84" font-size="11" text-anchor="middle">equal cost</text>
+<text class="t2" x="412.0" y="84" font-size="11" text-anchor="middle">barrier cheaper</text>
+<text class="t2" x="764.0" y="84" font-size="11" text-anchor="middle">barrier dearer</text>
+<text class="t2" x="588" y="452" font-size="12" text-anchor="middle">fenced-store cost / store-release cost, per launch (log scale)</text>
+<text class="t1" x="24" y="176" font-size="13" font-weight="500">Cursor line contended</text>
+<text class="t3" x="24" y="193" font-size="11">each side reads the other's cursor every message</text>
+<circle class="f1" cx="332.2" cy="180.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="333.3" cy="189.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="334.7" cy="170.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="335.0" cy="199.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="336.3" cy="160.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="336.9" cy="208.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="337.1" cy="151.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="338.4" cy="218.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="338.4" cy="141.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="338.7" cy="228.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="339.3" cy="132.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="340.6" cy="237.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="340.8" cy="122.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="341.2" cy="247.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="343.4" cy="180.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="345.7" cy="189.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="347.9" cy="170.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="348.5" cy="199.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="350.9" cy="160.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="351.5" cy="208.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="352.1" cy="151.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="353.8" cy="180.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="354.0" cy="218.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="354.4" cy="141.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="355.8" cy="189.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="359.0" cy="170.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="360.4" cy="199.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="361.7" cy="160.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="363.6" cy="180.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f1" cx="400.7" cy="180.0" r="4.5" fill-opacity="0.85"/>
+<line class="ln l1" x1="347.7" y1="136" x2="347.7" y2="224"/>
+<text class="t1" x="416.7" y="178" font-size="13" font-weight="500" text-anchor="start">fenced store 2.5766x cheaper</text>
+<text class="t2" x="416.7" y="194" font-size="11" text-anchor="start">30 of 30 launches, p = 1.86e-09</text>
+<text class="t1" x="24" y="314" font-size="13" font-weight="500">Cursor line resident in L1</text>
+<text class="t3" x="24" y="331" font-size="11">each side reads a private copy of it</text>
+<circle class="f2" cx="820.2" cy="318.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="824.6" cy="327.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="824.8" cy="308.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="827.7" cy="337.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="828.2" cy="298.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="828.3" cy="346.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="828.5" cy="289.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="829.9" cy="318.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="833.9" cy="356.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="836.6" cy="327.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="836.9" cy="308.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="838.1" cy="337.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="838.9" cy="298.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="839.7" cy="318.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="840.5" cy="346.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="840.8" cy="289.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="841.2" cy="279.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="842.9" cy="366.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="843.2" cy="270.0" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="843.5" cy="356.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="844.3" cy="375.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="845.0" cy="260.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="846.5" cy="327.6" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="847.5" cy="308.4" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="847.8" cy="337.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="848.3" cy="385.2" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="848.3" cy="298.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="848.5" cy="250.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="848.5" cy="394.8" r="4.5" fill-opacity="0.85"/>
+<circle class="f2" cx="851.5" cy="318.0" r="4.5" fill-opacity="0.85"/>
+<line class="ln l2" x1="840.3" y1="274" x2="840.3" y2="362"/>
+<text class="t1" x="804.2" y="316" font-size="13" font-weight="500" text-anchor="end">fenced store 2.7008x dearer</text>
+<text class="t2" x="804.2" y="332" font-size="11" text-anchor="end">30 of 30 launches, p = 1.86e-09</text>
+<text class="t3" x="24" y="478" font-size="11">The labelled ratio is the median cost across launches, as the paper reports it; the line marks it. Exact two-sided sign test. Source: results/2026-11-21_m4_h77_cycles.txt</text>
+</svg>

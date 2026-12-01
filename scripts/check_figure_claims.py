@@ -112,6 +112,48 @@ def main():
             q999 = min(qs, key=lambda q: abs(q - 0.999))
             cl = next(r for r in contrast(d, "hawkes_0.8", "hawkes_0.0", "spin") if r[0] == q999)
 
+    # fig-headline.svg leads the front page with the paper's headline: the
+    # fenced store against the store-release, contended and resident, one dot
+    # per launch. Recomputed here from the raw records with this file's own
+    # parser and median, then required both in the figure and in the run's own
+    # derived line, so figure, file and paper cannot disagree.
+    headline = FIGS / "fig-headline.svg"
+    h77 = "2026-11-21_m4_h77_cycles.txt"
+    if not headline.exists():
+        problems.append("fig-headline.svg is missing")
+    else:
+        hsvg = headline.read_text(encoding="utf-8")
+        cyc = defaultdict(list)
+        own = (RES / h77).read_text(encoding="utf-8", errors="replace")
+        for ln in own.splitlines():
+            if not ln.startswith("bd "):
+                continue
+            f = {}
+            for tok in ln.split():
+                if "=" in tok:
+                    k, _, v = tok.partition("=")
+                    f[k] = v
+            if "msg_cycles" in f:
+                cyc[(f["order"], f["cached"], f["launch"])].append(float(f["msg_cycles"]))
+        for cached, word, top, bottom in (("0", "cheaper", "acqrel", "fencedstore"),
+                                          ("1", "dearer", "fencedstore", "acqrel")):
+            ls = sorted({k[2] for k in cyc if k[1] == cached})
+            a = [middle(cyc[(top, cached, l)]) for l in ls]
+            b = [middle(cyc[(bottom, cached, l)]) for l in ls]
+            wins = sum(x > y for x, y in zip(a, b))
+            r = middle(a) / middle(b)
+            p_ = two_sided(wins, len(ls))
+            state = "contended" if cached == "0" else "resident"
+            for frag in (f"fenced store {r:.4f}x {word}", f"{wins} of {len(ls)} launches, p = {p_:.3g}"):
+                if frag not in hsvg:
+                    problems.append(f"fig-headline.svg does not state '{frag}' for {state}")
+            derived = f"h77_inversion state={state} ratio={r:.4f} wins={wins} n={len(ls)}"
+            if derived not in own:
+                problems.append(f"{h77} has no line '{derived}'; figure and run disagree")
+            if hsvg.count("<circle") != 60:
+                problems.append(f"fig-headline.svg draws {hsvg.count('<circle')} dots for 60 launches")
+                break
+
     hero = peaks[("7M", "spin")]
     for frag in (f"{hero[1]:.2f}x", f"p{100 * hero[0]:.2f}, {hero[2]}/{hero[3]} launches"):
         if frag not in abstract:

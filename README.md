@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/figures/fig-abstract.svg" alt="Graphical abstract. At one fixed mean rate, a random Poisson arrival schedule costs 3.44 times the per-message latency of a perfectly periodic one at the 98.12th percentile, with 30 of 30 independent launches agreeing. Clustering on top of that randomness costs 1.17 times at p99.9, with 26 of 30 agreeing. Capacity is measured first and the rate read off it. One Apple M4 performance core." width="100%">
+  <img src="docs/figures/fig-headline.svg" alt="The paper's headline result, one dot per independent launch. Replacing a store-release with dmb ish and a plain store makes the fenced store 2.5766 times cheaper when the cursor line is contended and 2.7008 times dearer when it is resident in L1, 30 of 30 launches on each side, exact sign test p = 1.86e-09. Fanless Apple M4, 10,000,000 messages per epoch." width="100%">
 </p>
 
 <p align="center">
@@ -48,6 +48,10 @@ can adopt them without taking anything else from this one.
 ```
 
 ## The arrival-schedule result: when messages arrive matters more than how they bunch
+
+<p align="center">
+  <img src="docs/figures/fig-abstract.svg" alt="Graphical abstract. At one fixed mean rate, a random Poisson arrival schedule costs 3.44 times the per-message latency of a perfectly periodic one at the 98.12th percentile, with 30 of 30 independent launches agreeing. Clustering on top of that randomness costs 1.17 times at p99.9, with 26 of 30 agreeing. Capacity is measured first and the rate read off it. One Apple M4 performance core." width="100%">
+</p>
 
 At a fixed mean rate, a **random** arrival schedule costs up to **3.44 times**
 the per-message latency of a perfectly **periodic** one, while **clustering**
@@ -153,7 +157,7 @@ every row below carries the clock measured in its own arm.
 | The same comparison on efficiency cores | reverses completely: `wfe` is 1.06x **more** expensive, `isb` cheaper in 30 of 30 launches | same |
 | `ldapr` (Acquire, RCpc) vs `ldar` (SeqCst, RCsc), streaming, consumer caching the producer's index | no measurable difference: 1.07x cycles per message over 30 independent launches (15.595 vs 14.580) | [`results/2026-11-15_m4_launch_protocol.txt`](results/2026-11-15_m4_launch_protocol.txt) |
 | RQ1, the answer: `ldapr` (Acquire, RCpc) against `ldar` (SeqCst, RCsc) in an SPSC ring, at a run length the feed implies | **no difference worth measuring**, at either caching setting: 0.997x uncached (221.07 vs 220.45 cycles) and 0.979x cached, over 30 launches of 10,000,000 messages with 3 epochs. The instruction census proves the two forms are in the binary; the cost does not distinguish them. The **6.79x this project previously published was a 200,000-message artifact**, measured on a core at 1.085 GHz rather than 4.33 | [`results/2026-11-16_m4_rq1.txt`](results/2026-11-16_m4_rq1.txt) |
-| Fenced (a plain load with `dmb ish` either side) against AcqRel | **flips sign with index caching, and this is the headline.** 2.45x more expensive cached (20.74 vs 8.47 cycles) and **0.45x, i.e. 2.23x cheaper, uncached** (98.9 vs 221.1). Two runs with different epoch counts agree to one part in a thousand. Adding two barriers per operation makes the uncached loop faster. The mechanism is **not established**, and the obvious explanation is ruled out: Fenced carries *more* L1D misses than AcqRel in every configuration and is faster anyway | same |
+| Fenced (a plain load with `dmb ish` either side) against AcqRel | **flips sign with index caching; the paper's headline isolates which side of the pair causes it.** 2.45x more expensive cached (20.74 vs 8.47 cycles) and **0.45x, i.e. 2.23x cheaper, uncached** (98.9 vs 221.1). Two runs with different epoch counts agree to one part in a thousand. Adding two barriers per operation makes the uncached loop faster. The mechanism is **not established**, and the obvious explanation is ruled out: Fenced carries *more* L1D misses than AcqRel in every configuration and is faster anyway | same |
 | The same two orderings, cross-core round trip instead of streaming | no difference either way: 0.955 to 1.041 across all eight configurations. The round trip costs 452 to 510 cycles of coherence transfer, which swamps the ordering instruction | [`results/2026-11-16_m4_crosscore.txt`](results/2026-11-16_m4_crosscore.txt) |
 | Apparent `ldar` advantage when the consumer misses cache | depends on code layout, so not a fixed cost of the ordering instructions: absent in the default layout (+0.8%, p = 0.33), 12% and 20% fewer cycles with 64 and 128-byte alignment of the same code (10 epochs each); mechanism open | [`results/2026-11-12_m4_ac.txt`](results/2026-11-12_m4_ac.txt) |
 | Padding also depends on run length, and two of three per-ordering answers reverse | sharing one 64-byte granule is cheaper uncached for **AcqRel** (26 of 30 launches, +36.9 cycles) and **SeqCst** (27 of 30, +35.8) and makes no difference for **Fenced** (14 of 30). At 200,000 messages the same comparison found the opposite for two of the three. With the index cached the separate granule wins instead, by 4 to 8 percent. `pad=64` carries *more* L1D misses than `pad=128` in every case and is faster uncached regardless | [`results/2026-11-16_m4_rq1.txt`](results/2026-11-16_m4_rq1.txt) |
@@ -318,7 +322,7 @@ reader's light or dark theme.
 - [x] Whether the barrier wins by suppressing the issue rate, where the unaccounted cycles go, and whether the frontend stall belongs to the ordering construct or to the `isb` in the wait loop (H86 to H89). It belongs to the wait loop, and one earlier exclusion was withdrawn
 - [x] Where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90). It sits with the weak end: strengthening the acquire costs 1.3%, moving the ordering to the store side costs a factor of 2.29
 - [x] Final protocol: 30 independent launches per configuration on wall power, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
-- [x] Paper written: 15 pages, 31 verified references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
+- [x] Paper written: 16 pages, 31 verified references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line, so H84's sign change is cache geometry and not capacity
 - [ ] Time constant of the keep-warm effect, with the period swept and its energy cost measured (H34 established the effect, not its time constant)
 - [ ] Scheduler study: core migrations and preemption tails without thread affinity, over long runs (H64 covers preemption under the protocol, not migration)
@@ -360,8 +364,8 @@ scripts/fanout_census.sh                                                        
 sudo ./target/release/titan-pipeline rates=1000000,6627 limit=100000 waits=wfe,spin path=none pmu   # waiting alone, with counters
 ./target/release/titan-pipeline rates=1000000,6627 limit=100000 waits=isb split warm=book          # keep the book warm while idle
 
-sudo ./target/release/titan-barrier 2000000 3 pmu ordsweep    # THE HEADLINE RESULT: where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90)
-sudo ./target/release/titan-barrier 10000000 3 pmu           # the ordering cross: which side of the pair carries the cost (H69, H76, H77)
+sudo ./target/release/titan-barrier 2000000 3 pmu ordsweep    # where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90)
+sudo ./target/release/titan-barrier 10000000 3 pmu           # THE HEADLINE RESULT: the ordering cross, which side of the pair carries the cost (H69, H76, H77)
 sudo ./target/release/titan-barrier 10000000 3 pmu issueprobe   # whether the barrier wins by suppressing issue rate (H86 to H89)
 sudo ./target/release/titan-barrier 10000000 3 pmu stallprobe   # where the unaccounted cycles go
 sudo ./target/release/titan-barrier 2000000 3 pmu trafficprobe padsweep   # which ring property governs the sign change (H85)

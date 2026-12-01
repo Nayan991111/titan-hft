@@ -292,7 +292,123 @@ def fig_envelope():
     return {m: max([r for r in rates if cells.get((m, r), [1, 1])[1] == 0], default=0) for m in lengths}
 
 
+
+H77 = "2026-11-21_m4_h77_cycles.txt"
+
+
+def h77_per_launch():
+    """(order, cached) -> {launch: median msg_cycles over that launch's epochs}"""
+    d = defaultdict(list)
+    for line in (RES / H77).open(encoding="utf-8", errors="replace"):
+        if not line.startswith("bd "):
+            continue
+        f = dict(PAIR.findall(line))
+        if "msg_cycles" not in f or "order" not in f:
+            continue
+        d[(f["order"], f["cached"], int(f["launch"]))].append(float(f["msg_cycles"]))
+    out = defaultdict(dict)
+    for (o, c, l), v in d.items():
+        out[(o, c)][l] = med(v)
+    return out
+
+
+def fig_headline():
+    """The paper's lead result, one dot per independent launch.
+
+    x is the fenced store's cost over the store-release's within one launch, so
+    a dot left of 1 is a launch where the barrier won. The labelled ratio is the
+    one the paper reports and h77_verdicts.py computes: the median cost across
+    launches of one arm over the other's, with an exact two-sided sign test.
+    """
+    pl = h77_per_launch()
+    rows = []
+    for cached, name, note, slot in (
+            ("0", "Cursor line contended", "each side reads the other's cursor every message", 1),
+            ("1", "Cursor line resident in L1", "each side reads a private copy of it", 2)):
+        ar, fs = pl[("acqrel", cached)], pl[("fencedstore", cached)]
+        ls = sorted(set(ar) & set(fs))
+        if len(ls) != 30:
+            raise SystemExit(f"fig_headline: expected 30 paired launches, found {len(ls)}")
+        dots = [fs[l] / ar[l] for l in ls]
+        if cached == "0":
+            ratio = med([ar[l] for l in ls]) / med([fs[l] for l in ls])
+            wins = sum(ar[l] > fs[l] for l in ls)
+            verdict = f"fenced store {ratio:.4f}x cheaper"
+            centre = 1.0 / ratio
+        else:
+            ratio = med([fs[l] for l in ls]) / med([ar[l] for l in ls])
+            wins = sum(fs[l] > ar[l] for l in ls)
+            verdict = f"fenced store {ratio:.4f}x dearer"
+            centre = ratio
+        rows.append((name, note, slot, dots, ratio, wins, len(ls), sign_p(wins, len(ls)), verdict, centre))
+
+    W, H = 980, 490
+    L, R, T = 236, 40, 92
+    pw = W - L - R
+    lo, hi = math.log2(0.25), math.log2(4.0)
+
+    def X(v):
+        return L + pw * (math.log2(v) - lo) / (hi - lo)
+
+    ys = (T + 88, T + 226)
+    o = []
+    o.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
+             f'viewBox="0 0 {W} {H}" role="img" aria-labelledby="ht hd">')
+    o.append('<title id="ht">One substitution, two opposite verdicts, decided by where one cache line lives</title>')
+    o.append('<desc id="hd">' + esc("; ".join(
+        f"{r[0]}: {r[8]}, {r[5]} of {r[6]} independent launches, sign test p = {r[7]:.3g}"
+        for r in rows)) + '</desc>')
+    o.append(f"<style>\n{STYLE}\n</style>")
+    o.append(f'<rect class="bg" x="0" y="0" width="{W}" height="{H}"/>')
+    o.append('<text class="t1" x="24" y="30" font-size="16" font-weight="500">'
+             'Replacing a store-release with dmb ish and a plain store: the verdict reverses with one cache line</text>')
+    o.append('<text class="t3" x="24" y="50" font-size="12">'
+             'Each dot is one independent launch: fenced-store cost over store-release cost, '
+             'median of 3 epochs of 10,000,000 messages, fanless Apple M4.</text>')
+    for v, lab in ((0.25, "0.25x"), (0.5, "0.5x"), (1.0, "1x"), (2.0, "2x"), (4.0, "4x")):
+        x = X(v)
+        o.append(f'<line class="{"ref" if v == 1.0 else "grid"}" x1="{x:.1f}" y1="{T}" x2="{x:.1f}" y2="{T+322}"/>')
+        o.append(f'<text class="t3" x="{x:.1f}" y="{T+340}" font-size="11" text-anchor="middle">{lab}</text>')
+    o.append(f'<text class="t2" x="{X(1.0):.1f}" y="{T-8}" font-size="11" text-anchor="middle">equal cost</text>')
+    o.append(f'<text class="t2" x="{X(0.5):.1f}" y="{T-8}" font-size="11" text-anchor="middle">barrier cheaper</text>')
+    o.append(f'<text class="t2" x="{X(2.0):.1f}" y="{T-8}" font-size="11" text-anchor="middle">barrier dearer</text>')
+    o.append(f'<text class="t2" x="{L+pw/2:.0f}" y="{T+360}" font-size="12" text-anchor="middle">'
+             'fenced-store cost / store-release cost, per launch (log scale)</text>')
+    for (name, note, slot, dots, ratio, wins, n, p, verdict, centre), y in zip(rows, ys):
+        o.append(f'<text class="t1" x="24" y="{y-4}" font-size="13" font-weight="500">{esc(name)}</text>')
+        o.append(f'<text class="t3" x="24" y="{y+13}" font-size="11">{esc(note)}</text>')
+        # Beeswarm: each launch keeps its own visible dot. Dots are placed in x
+        # order at the smallest vertical offset that does not overlap one already
+        # placed, so the layout is a pure function of the data.
+        placed = []
+        for v in sorted(dots):
+            cx = X(v)
+            for k in range(0, 40):
+                dy = (k + 1) // 2 * 9.6 * (1 if k % 2 else -1)
+                if all((cx - px) ** 2 + (dy - py) ** 2 >= 9.4 ** 2 for px, py in placed):
+                    break
+            placed.append((cx, dy))
+            o.append(f'<circle class="f{slot}" cx="{cx:.1f}" cy="{y + dy:.1f}" r="4.5" fill-opacity="0.85"/>')
+        xc = X(centre)
+        o.append(f'<line class="ln l{slot}" x1="{xc:.1f}" y1="{y-44}" x2="{xc:.1f}" y2="{y+44}"/>')
+        if centre < 1.0:
+            tx, anchor = X(max(dots)) + 16, "start"
+        else:
+            tx, anchor = X(min(dots)) - 16, "end"
+        o.append(f'<text class="t1" x="{tx:.1f}" y="{y-2}" font-size="13" font-weight="500" '
+                 f'text-anchor="{anchor}">{esc(verdict)}</text>')
+        o.append(f'<text class="t2" x="{tx:.1f}" y="{y+14}" font-size="11" text-anchor="{anchor}">'
+                 f'{wins} of {n} launches, p = {p:.3g}</text>')
+    o.append(f'<text class="t3" x="24" y="{H-12}" font-size="11">'
+             'The labelled ratio is the median cost across launches, as the paper reports it; '
+             f'the line marks it. Exact two-sided sign test. Source: results/{H77}</text>')
+    o.append("</svg>")
+    (FIGS / "fig-headline.svg").write_text("\n".join(o), encoding="utf-8")
+    return rows
+
 if __name__ == "__main__":
+    for r in fig_headline():
+        print(f"fig-headline.svg  {r[0]}: {r[8]}, {r[5]}/{r[6]}, p={r[7]:.3g}")
     pk = fig_randomness()
     print("fig-randomness.svg")
     for lab, p in pk.items():
