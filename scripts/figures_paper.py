@@ -292,7 +292,14 @@ def fig_ordering(ord_sweep) -> None:
 
 def fig_clock(rows) -> None:
     """Why the figures above may be read in cycles: the compared arms share a clock."""
-    fig, ax = plt.subplots(figsize=(COL, 2.2))
+    # Row labels use the paper's terms, contended and resident, not the
+    # harness's uncached and cached, on one line each. Two-line labels ran into
+    # the row below at this height. See docs/defects.md D73.
+    state = {"uncached": "contended", "cached": "resident"}
+    name = {"acqrel": "acq-rel", "fencedload": "fenced-load",
+            "fencedstore": "fenced-store", "fenced": "fenced",
+            "unordered": "unordered"}
+    fig, ax = plt.subplots(figsize=(COL, 2.4))
     ys, labels, colors, los, his = [], [], [], [], []
     for cfg in ("uncached", "cached"):
         for a in ARMS:
@@ -300,7 +307,7 @@ def fig_clock(rows) -> None:
             ys.append(r["ghz"])
             los.append(r["ghz"] - r["ghz_lo"])
             his.append(r["ghz_hi"] - r["ghz"])
-            labels.append(f"{a[:11]}\n{cfg}")
+            labels.append(f"{name.get(a, a)}, {state[cfg]}")
             colors.append(COLOR[a])
     idx = range(len(ys))
     ax.errorbar(
@@ -319,10 +326,10 @@ def fig_clock(rows) -> None:
     fig.text(
         0.5,
         -0.13,
-        f"The four ordered uncached arms, which carry the lead result, span {spread:.3f}x "
-        f"across 540 lines\n(median {min(ordered_unc):.3f} to {max(ordered_unc):.3f} GHz), so "
-        "that comparison is clock-clean. No figure in this\npaper compares a cached arm against "
-        "an uncached one. Source: results/2026-11-17_m4_barrier.txt",
+        f"All 540 records of the four ordered contended arms, which carry the lead result, fall "
+        f"within {spread:.3f}x\n(medians {min(ordered_unc):.3f} to {max(ordered_unc):.3f} GHz), so "
+        "that comparison is clock-clean. Every ordering comparison\nin this paper is made within "
+        "one caching state. Source: results/2026-11-17_m4_barrier.txt",
         ha="center",
         fontsize=6.4,
         color="#444444",

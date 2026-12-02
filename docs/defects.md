@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-11-30: seventy two closed, none partly closed, none open. Seventy two entries in all.**
+**Status at 2026-12-02: seventy four closed, none partly closed, none open. Seventy four entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2717,3 +2717,28 @@ three pages earlier names two. An outside review found the first; the second was
 found rereading the sentence to fix it. Both are corrected. A removal is checked
 by searching for every phrase that names the removed thing, not only the
 paragraphs that were edited.
+
+## D73. The clock figure said no figure compares the two caching states, and one does.
+
+**CLOSED 2026-12-02** The note under the clock figure said that no figure in the
+paper compares a cached arm against an uncached one. The run-length figure plots
+both caching states, and the 16.33 in the run-length section is the ratio
+between them, reported there as the size of a hazard rather than as an ordering
+comparison. The note now states what is true: every ordering comparison is made
+within one caching state. The same figure labelled its rows with the harness's
+terms, cached and uncached, where the paper says resident and contended, and
+stacked each label on two lines that ran into the row below. Both are fixed. An
+outside review found the crowding; the false sentence was found checking it.
+The H69 entry in docs/experiments.md carries the same sentence as it was written
+at the time and is left as the record of that time.
+
+## D74. Two references printed with no identifier, and one with no year.
+
+**CLOSED 2026-12-02** The Maciejewski preprint and the Arden, Susskind and
+Sweeney preprint carried their arXiv identifiers in eprint fields, which
+IEEEtran.bst does not print. Both rendered with no identifier a reader could
+look up, and the second with no year. Each reference had been checked against
+its source; no check asked whether the printed entry lets a reader find it.
+Both now carry the identifier in a field the style prints, and the second its
+year, 2023, in both bibliographies. A check now refuses a bibliography entry
+with no year and a refs.bib entry of type misc with no identifier.

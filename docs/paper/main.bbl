@@ -23,7 +23,8 @@
 
 \bibitem{maciejewski2026cme}
 V.~Maciejewski, ``Packets, transactions and queues: Design principles for {HFT}
-  systems from a measurement study of {CME} market data,'' 2026.
+  systems from a measurement study of {CME} market data,'' arXiv:2609.32848,
+  2026.
 
 \bibitem{budish2015hft}
 E.~Budish, P.~Cramton, and J.~Shim, ``The high-frequency trading arms race:
@@ -53,7 +54,7 @@ N.~Liu, B.~Zang, and H.~Chen, ``No barrier in the road: A comprehensive study
 
 \bibitem{arden2023riscv}
 B.~Arden, Z.~Susskind, and B.~Sweeney, ``Adding explicit load-acquire and
-  store-release instructions to the {RISC-V} {ISA}.''
+  store-release instructions to the {RISC-V} {ISA},'' arXiv:2302.03732, 2023.
 
 \bibitem{mytkowicz2009wrong}
 T.~Mytkowicz, A.~Diwan, M.~Hauswirth, and P.~F. Sweeney, ``Producing wrong data

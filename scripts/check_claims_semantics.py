@@ -460,6 +460,22 @@ def main():
                 bad.append(f"{texf.name}:{i} has < or > outside math mode, which "
                            f"renders as an inverted punctuation mark")
 
+    # D74: two preprints printed with no identifier and one with no year,
+    # because IEEEtran.bst does not print an eprint field. Every rendered entry
+    # must carry a year, and every misc entry an identifier the style prints.
+    for bbl in sorted((ROOT / "docs" / "paper").glob("*.bbl")):
+        items = re.split(r"\\bibitem\{", bbl.read_text(encoding="utf-8"))[1:]
+        for it in items:
+            key = it.split("}", 1)[0]
+            if not re.search(r"(?<!\d)(19|20)\d\d(?!\d)", it.split("}", 1)[1]):
+                bad.append(f"{bbl.name}: entry {key} prints no year")
+    bib = ROOT / "docs" / "paper" / "refs.bib"
+    if bib.exists():
+        for m in re.finditer(r"@misc\{([^,]+),(.*?)\n\}", bib.read_text(encoding="utf-8"), re.S):
+            if not re.search(r"^\s*(howpublished|url|doi)\s*=", m.group(2), re.M):
+                bad.append(f"refs.bib: misc entry {m.group(1)} has no identifier "
+                           f"the style prints (howpublished, url or doi)")
+
     print(f"table: {h} hypothesis rows, {e} exploratory rows")
     if bad:
         for b in bad:
