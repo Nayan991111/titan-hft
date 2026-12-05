@@ -28,7 +28,7 @@ it are measured here.
 The second is what the protocol itself revealed. Eight of the thresholds
 pre-registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
-fixes a threshold; it does not aim one.** The eight instances, the register of 74 defects they came from, and eleven automated checks that refuse a manuscript
+fixes a threshold; it does not aim one.** The eight instances, the register of 75 defects they came from, and eleven automated checks that refuse a manuscript
 whose numbers or figures disagree with the files they come from are all here.
 The checks are documented in [docs/gates.md](docs/gates.md) so another project
 can adopt them without taking anything else from this one.
@@ -320,7 +320,7 @@ reader's light or dark theme.
 - [x] Whether the release store serialises coherence transactions a plain store pipelines, on both threads, with memory-order violations and writebacks counted (H78 to H81)
 - [x] Whether coherence traffic causes the inversion or follows from it, with duration controlled and the comparison swept over ring capacity (H82 to H84)
 - [x] Whether the barrier wins by suppressing the issue rate, where the unaccounted cycles go, and whether the frontend stall belongs to the ordering construct or to the `isb` in the wait loop (H86 to H89). It belongs to the wait loop, and one earlier exclusion was withdrawn
-- [x] Where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90). It sits with the weak end: strengthening the acquire costs 1.3%, moving the ordering to the store side costs a factor of 2.29
+- [x] Where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90). It sits with the weak end: strengthening the acquire does not raise the cost (the stronger arm's median is 1.3% lower, with no stable sign over 30 launches), while moving the ordering to the store side changes it by a factor of 2.29
 - [x] Final protocol: 30 independent launches per configuration on wall power, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
 - [x] Paper written: 16 pages, 31 verified references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line, so H84's sign change is cache geometry and not capacity

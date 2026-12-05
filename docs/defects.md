@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-02: seventy four closed, none partly closed, none open. Seventy four entries in all.**
+**Status at 2026-12-05: seventy five closed, none partly closed, none open. Seventy five entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2742,3 +2742,18 @@ its source; no check asked whether the printed entry lets a reader find it.
 Both now carry the identifier in a field the style prints, and the second its
 year, 2023, in both bibliographies. A check now refuses a bibliography entry
 with no year and a refs.bib entry of type misc with no identifier.
+
+## D75. The paper said the stronger acquire costs 1.3 percent, and it is 1.3 percent cheaper.
+
+**CLOSED 2026-12-05** Section V said that strengthening the acquire from RCpc
+to RCsc costs 1.3 percent. The medians it reports are 204.493 cycles per
+message for acquire-release and 201.900 for sequential consistency, a ratio of
+0.9873, so the stronger arm has the lower median, and the next paragraph gives
+16 of 30 launches, p=0.8555, so the difference has no stable sign. The sentence
+read a magnitude as a cost and gave it a direction the data do not support. The
+conclusion it served, that the RCsc acquire groups with the RCpc acquire, is
+unchanged. The sentence now states the direction, and so does the README line
+that repeated it. The H90 entry in docs/experiments.md carries the same wording
+as it was written at the time and is left as the record of that time. Found
+rereading the section against its own numbers before sending it to an outside
+reader.

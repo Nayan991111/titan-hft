@@ -750,7 +750,7 @@ because the mechanical ones passed for days while the paper compared the wrong
 statistic.
 
 Defects found during the work are published in the repository rather than
-silently corrected. Seventy four are recorded at the time of writing, and they
+silently corrected. Seventy five are recorded at the time of writing, and they
 include the ones that invalidated earlier claims of this paper, the one where a
 registered threshold was specified over the wrong set of arms, and the one where
 a validation returned a negative answer that nobody read.
@@ -762,7 +762,7 @@ Everything behind this paper is archived under a persistent identifier:
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
 committed records across 56 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 94 hypothesis rows, the defect register of 74 entries, the analysis
+table of 94 hypothesis rows, the defect register of 75 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -1088,8 +1088,9 @@ for acquire-release, sequential consistency and the fenced store. The ratio of
 the middle arm to the first is 0.9873, against a bound of 0.90 registered in
 advance as the point at which the two would be treated as one group, and the
 fenced arm sits at 0.4369 in the same cells. Strengthening the acquire from
-RCpc to RCsc costs 1.3\%. Moving the ordering to the store side changes the
-cost by a factor of 2.29.
+RCpc to RCsc does not raise the cost: the stronger arm's median is 1.3\%
+lower. Moving the ordering to the store side changes the cost by a factor of
+2.29.
 
 The launch-by-launch test agrees by failing. The sequentially consistent arm
 is cheaper in 16 of 30 launches, p=0.8555 by the exact two-sided sign test,
