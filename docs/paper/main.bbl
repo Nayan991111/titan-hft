@@ -91,6 +91,11 @@ H.~Wang, Y.~Wu, Y.~Feng, and Y.~Zhang, ``Charting the cache side-channel
   in \emph{35th USENIX Security Symposium (USENIX Security 26)}.\hskip 1em plus
   0.5em minus 0.4em\relax Baltimore, MD, USA: USENIX Association, 2026.
 
+\bibitem{hubner2025apple}
+P.~H{\"u}bner, A.~Hu, I.~Peng, and S.~Markidis, ``Apple vs. oranges: Evaluating
+  the {Apple} silicon {M}-series {SoCs} for {HPC} performance and efficiency,''
+  arXiv:2502.05317, 2025.
+
 \bibitem{giacomoni2008fastforward}
 J.~Giacomoni, T.~Moseley, and M.~Vachharajani, ``{FastForward} for efficient
   pipeline parallelism: a cache-optimized concurrent lock-free queue,'' in
@@ -130,6 +135,11 @@ L.~Wrenger, D.~T{\"o}llner, and D.~Lohmann, ``{TOSTING}: Investigating total
 \bibitem{wrenger2024m1}
 L.~Wrenger, D.~T{\"o}llner, and D.~Lohmann, ``Analyzing the memory ordering
   models of the apple {M1},'' \emph{Journal of Systems Architecture}, 2024.
+
+\bibitem{nagarajan2026compound}
+V.~Nagarajan, ``Do {Apple} {M}-series processors enforce the compound memory
+  model? {S}equential and parallel composition of {Arm} and {TSO},''
+  arXiv:2611.21406, 2026.
 
 \bibitem{cockburn2020threats}
 A.~Cockburn, P.~Dragicevic, L.~Besan{\c{c}}on, and C.~Gutwin, ``Threats of a

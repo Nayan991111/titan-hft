@@ -288,6 +288,10 @@ eviction sets, reading cycles through the same performance monitoring unit used
 here, and the difficulty they report in characterising this part is part of why
 the counter definitions in this study are treated as claims to be validated
 rather than as documentation to be trusted.
+H\"ubner et al.~\cite{hubner2025apple} evaluate the M1 to M4 for
+high-performance computing, measuring memory bandwidth, compute throughput and
+power efficiency and comparing them with data-centre processors; this paper
+measures one hand-off primitive on one of those chips, in cycles.
 
 \subsection{Cache-conscious single-producer queues}
 
@@ -364,7 +368,11 @@ This paper compares ordering annotations and barrier placements within one
 memory model with the hardware held fixed. The axes are orthogonal: a
 whole-application figure for switching the machine's model does not predict a
 2.57 times difference between two correct ways of writing the same ring under
-the weak model.
+the weak model. Nagarajan~\cite{nagarajan2026compound} asks the semantic
+question for the same mode: whether the M1 and M2 allow only the outcomes that a
+proposed composition of the Arm and TSO models allows when threads in the two
+modes share memory, tested with litmus tests on both chips. That is the
+allowed-behaviour question; this paper measures cost, and in Arm mode only.
 
 \subsection{The store-release anomaly}
 
