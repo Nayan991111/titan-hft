@@ -40,8 +40,8 @@ J.~Dean and L.~A. Barroso, ``The tail at scale,'' \emph{Commun. ACM}, vol.~56,
   no.~2, pp. 74-80, 2013.
 
 \bibitem{khayet2026arm}
-Y.~Khayet and A.~Morrison, ``Arm weak memory consistency on apple silicon: What
-  is it good for?'' in \emph{Proceedings of the 31st ACM International
+Y.~Khayet and A.~Morrison, ``Arm weak memory consistency on {Apple} silicon:
+  What is it good for?'' in \emph{Proceedings of the 31st ACM International
   Conference on Architectural Support for Programming Languages and Operating
   Systems (ASPLOS), Volume 2}.\hskip 1em plus 0.5em minus 0.4em\relax
   Pittsburgh, PA, USA: ACM, 2026, pp. 191-207.
@@ -50,7 +50,7 @@ Y.~Khayet and A.~Morrison, ``Arm weak memory consistency on apple silicon: What
 N.~Liu, B.~Zang, and H.~Chen, ``No barrier in the road: A comprehensive study
   and optimization of {ARM} barriers,'' in \emph{Proceedings of the 25th ACM
   SIGPLAN Symposium on Principles and Practice of Parallel Programming
-  (PPoPP)}.\hskip 1em plus 0.5em minus 0.4em\relax ACM, 2020.
+  (PPoPP)}.\hskip 1em plus 0.5em minus 0.4em\relax ACM, 2020, pp. 348-361.
 
 \bibitem{arden2023riscv}
 B.~Arden, Z.~Susskind, and B.~Sweeney, ``Adding explicit load-acquire and
@@ -87,9 +87,10 @@ J.~Alglave, L.~Maranget, P.~E. McKenney, A.~Parri, and A.~S. Stern,
 
 \bibitem{wang2026charting}
 H.~Wang, Y.~Wu, Y.~Feng, and Y.~Zhang, ``Charting the cache side-channel
-  frontier: a systematic study of eviction set construction on apple silicon,''
-  in \emph{35th USENIX Security Symposium (USENIX Security 26)}.\hskip 1em plus
-  0.5em minus 0.4em\relax Baltimore, MD, USA: USENIX Association, 2026.
+  frontier: a systematic study of eviction set construction on {Apple}
+  silicon,'' in \emph{35th USENIX Security Symposium (USENIX Security
+  26)}.\hskip 1em plus 0.5em minus 0.4em\relax Baltimore, MD, USA: USENIX
+  Association, 2026.
 
 \bibitem{hubner2025apple}
 P.~H{\"u}bner, A.~Hu, I.~Peng, and S.~Markidis, ``Apple vs. oranges: Evaluating
@@ -134,7 +135,8 @@ L.~Wrenger, D.~T{\"o}llner, and D.~Lohmann, ``{TOSTING}: Investigating total
 
 \bibitem{wrenger2024m1}
 L.~Wrenger, D.~T{\"o}llner, and D.~Lohmann, ``Analyzing the memory ordering
-  models of the apple {M1},'' \emph{Journal of Systems Architecture}, 2024.
+  models of the {Apple} {M1},'' \emph{Journal of Systems Architecture}, vol.
+  149, p. 103102, 2024.
 
 \bibitem{nagarajan2026compound}
 V.~Nagarajan, ``Do {Apple} {M}-series processors enforce the compound memory
@@ -167,9 +169,8 @@ Y.~Ogata, ``On {L}ewis' simulation method for point processes,'' \emph{IEEE
 \bibitem{emurian2014pitfalls}
 L.~Emurian, A.~Raghavan, L.~Shao, J.~M. Rosen, M.~Papaefthymiou, K.~Pipe, T.~F.
   Wenisch, and M.~Martin, ``Pitfalls of accurately benchmarking thermally
-  adaptive chips,''
-  \url{https://acg.cis.upenn.edu/papers/wddd14_pitfalls_thermadaptive_paper.pdf},
-  2014.
+  adaptive chips,'' in \emph{Workshop on Duplicating, Deconstructing and
+  Debunking (WDDD)}, 2014.
 
 \bibitem{ousterhout2018deeper}
 J.~Ousterhout, ``Always measure one level deeper,'' \emph{Communications of the

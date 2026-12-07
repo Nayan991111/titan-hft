@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-07: eighty closed, none partly closed, none open. Eighty entries in all.**
+**Status at 2026-12-07: eighty four closed, none partly closed, none open. Eighty four entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2832,3 +2832,64 @@ abstract mentions the sweep. The ISPASS version said defects are published in
 the repository and that the register is published, while its own artifact
 section says the repository is withheld until acceptance. The first clause is
 deleted; the other two now say recorded, and archived with the artifact.
+
+## D81. The paper never said in what order the arms of a launch run, and the order is rotated, not randomised.
+
+**CLOSED 2026-12-07** Every comparison pairs arms within one launch, and
+neither manuscript said how the arms are sequenced inside it. The ring
+harnesses run them one after another, 50 ms apart, rotating the order by a
+fixed stride each epoch: three places in titan-barrier, five in titan-stream.
+A rotation changes each arm's position but keeps the cyclic order, so within
+an epoch every arm is preceded by the same arm in every launch; only the first
+arm of each epoch changes neighbour. The
+code comment in titan-barrier says the stride works because 3 and 10 are
+coprime. That holds for the ten arms of the ordering comparison and of the fine
+capacity sweep, and for the eight of the wait-strategy, coarse capacity and
+padding sweeps, but the ordering-strength sweep has six arms, so its third
+epoch repeats its first. Pairing within a launch
+removes anything that varies between launches; it does not remove an effect one
+arm leaves on the next, because that effect would be identical in every launch.
+No experiment here tests for such carry-over. The method section now states
+the sequencing and the threats section states what it does not control. The
+code is unchanged, because changing the order now would make the recorded runs
+no longer reproducible from the binary that produced them.
+
+## D82. The paper misdescribed the machine and the kind of figure in Emurian et al.
+
+**CLOSED 2026-12-07** Both manuscripts said Emurian et al. bound the run-length
+distortion at about 8 percent on a server-class part. Their measurements are on
+a Haswell laptop part, a dual-core Core i7 4500U, and the 8 percent is a
+measured error they report as 8 percent or more, not a bound; the 5.8 percent
+is an estimate from their model for a workload with a nominal two times
+speedup. They also attribute the throttling to a running average of power, not
+to how long a core has been busy. The sentence now says each of those things as
+the paper does. The comparison it supports, a factor of 16.33 on this part, is
+unchanged.
+
+## D83. Four related-work statements were less exact than their sources.
+
+**CLOSED 2026-12-07** The first contribution said the store-release anomaly was
+reported without stating when; Liu et al. do name platforms and a placement,
+cross-node on Kunpeng 916, though no rule, and the sentence now says so. The
+main manuscript placed Arden et al.'s measurement on an M1; it was an M1 Pro.
+It placed Wrenger et al.'s 8.94 percent on an M1; it was an M1 Ultra. The
+ISPASS version said Wrenger et al. characterise the TSO mode from the operating
+system's side, when what they report is its cost on SPEC CPU 2017; it now says
+that. In the bibliography the Liu et al. entry lacked its pages, 348 to 361,
+the journal entry for Wrenger et al. lacked its volume and article number, 149
+and 103102, and three titles rendered Apple in lower case. All are corrected.
+
+## D84. The ISPASS build was checked for ten pages, and the limit is nine pages before the references.
+
+**CLOSED 2026-12-07** Every delivery script checked that the anonymised ISPASS
+PDF came to ten pages. The ISPASS 2026 rules, which stand until the 2027 call
+is published, limit the content to nine pages and require everything other
+than references, acknowledgment included, to sit within them. A ten-page check
+passes a paper whose body runs onto page ten. The t145 build did exactly that:
+its acknowledgment began on page ten. It was never submitted. The ISPASS text
+is now cut to fit, by tightening two discussion sentences that the conclusion
+repeats, shortening one conclusion paragraph and the acknowledgment, and
+pointing the practitioner paragraph to the boundary subsection instead of
+restating it. The manuscript carries a label at the end of its last body
+paragraph, and the delivery script now refuses any build in which that label
+falls after page nine.

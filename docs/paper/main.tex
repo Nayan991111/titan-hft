@@ -134,7 +134,8 @@ bounds what ordering costs, and does not name a cheaper ring that exists.
 \begin{itemize}
 \item \textbf{The condition that governs the store-release anomaly.} That a
 store-release can cost more than a stronger barrier is already
-reported~\cite{liu2020barriers,arden2023riscv}, without stating when, and
+reported~\cite{liu2020barriers,arden2023riscv}, for particular platforms and
+placements but with no rule for when, and
 Liu et al. recommend measuring it for that reason. The first condition measured
 here is caching state; the second, which half of the pair carries the
 substitution, is the next contribution; and the third, the ring's cache
@@ -362,7 +363,7 @@ standard AArch64 weak ordering, used by the Rosetta 2 binary translator.
 Wrenger et al.~\cite{wrenger2023tosting,wrenger2024m1} exploit that switch to
 compare the two memory models with the rest of the machine held constant, and
 report that total store order costs on average 8.94 percent on multi-threaded
-SPEC CPU 2017 floating-point workloads on an M1.
+SPEC CPU 2017 floating-point workloads on an M1 Ultra.
 
 That is a comparison of two hardware memory models with the program held fixed.
 This paper compares ordering annotations and barrier placements within one
@@ -392,7 +393,7 @@ before using one.
 
 Arden et al.~\cite{arden2023riscv} met the same anomaly on Apple silicon while
 proposing acquire and release instructions for RISC-V. Running a queueing
-benchmark on an M1 with a compiler modified to emit bidirectional fences in
+benchmark on an M1 Pro with a compiler modified to emit bidirectional fences in
 place of the weaker instructions, which raised the emitted barrier count by
 roughly a factor of four and a half, they found that removing the weaker
 instructions improved performance in some scenarios and called that result
@@ -696,12 +697,14 @@ inside one launch for the pairing to hold.
 
 The ordering comparison and its replications run 30 launches of three epochs
 each at ten million messages. The wait-strategy, capacity and padding sweeps
-run 20 launches and the ordering-strength sweep 30, each of three epochs at
-two million messages. There the contended acquire-release arm costs 204.493
+run 20 launches and the ordering-strength sweep 30, each of three epochs at two million messages. There the contended acquire-release arm costs 204.493
 cycles per message against 218.880 at ten million, consistent with the
 run-length effect of Section~\ref{sec:runlength}; every ratio is formed
 within a launch, so no comparison crosses run lengths. The run-length sweep uses 20 launches at each of
-its four message counts.
+its four message counts. In the ring harnesses the arms of a launch run in
+sequence, 50 ms apart, in an order rotated each epoch. A rotation keeps the
+cyclic order, so within an epoch each arm follows the same arm in every launch,
+and in the six-arm ordering-strength sweep the third epoch repeats the first.
 Verdicts use the exact two-sided sign test on the per-launch direction, for
 which 21 of 30 is the threshold at $p < 0.05$. We report the count and the exact
 $p$ value, never a normal approximation, and we report the direction and the
@@ -759,7 +762,7 @@ because the mechanical ones passed for days while the paper compared the wrong
 statistic.
 
 Defects found during the work are published in the repository rather than
-silently corrected. Eighty are recorded at the time of writing, and they
+silently corrected. Eighty four are recorded at the time of writing, and they
 include the ones that invalidated earlier claims of this paper, the one where a
 registered threshold was specified over the wrong set of arms, and the one where
 a validation returned a negative answer that nobody read.
@@ -771,7 +774,7 @@ Everything behind this paper is archived under a persistent identifier:
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
 committed records across 56 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 94 hypothesis rows, the defect register of 80 entries, the analysis
+table of 94 hypothesis rows, the defect register of 84 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -961,9 +964,9 @@ experimental setup can reverse a conclusion, and found that none of 133 papers
 they surveyed from ASPLOS, PACT, PLDI and CGO accounted for it. Run length is
 such a choice, and on this part it is worth a factor of 16.33. Emurian et
 al.~\cite{emurian2014pitfalls} describe the mechanism, which is that the core
-clock responds to how long a core has been busy rather than to how much work it
-was given, and bound the resulting distortion at about 8 percent on a
-server-class part with up to 5.8 percent error on a nominal two times speedup.
+clock is throttled on a running average of recent power rather than on the work
+in hand, and report errors of 8 percent or more on a Haswell laptop part and an
+estimated error of up to 5.8 percent on a nominal two times speedup.
 On this part the measuring core runs at 1.085\,GHz at 200,000 messages and
 4.332\,GHz at five million: a short run ends before the governor raises the
 clock, and a core waiting on memory spends more cycles for the same time at a
@@ -1428,8 +1431,9 @@ apply no family-wise correction. The headline results are at
 $p = 1.86\times10^{-9}$ and $p = 1.91\times10^{-6}$ and survive any reasonable
 correction for a family of this size; a marginal result in this register should
 be read as one test among many and not as a standalone finding. Where a sign
-test is reported, the count of launches is reported with it, so a reader can
-apply a correction of their choosing.
+test is reported, the count of launches is reported with it, so a reader can apply a correction of their choosing. Arm order
+is rotated, not randomised, so carry-over from one arm to the next would recur
+in every launch and pairing would not remove it; it is untested.
 
 \subsection{Timing resolution}
 
