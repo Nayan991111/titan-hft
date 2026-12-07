@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-07: eighty eight closed, none partly closed, none open. Eighty eight entries in all.**
+**Status at 2026-12-07: eighty nine closed, none partly closed, none open. Eighty nine entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2963,3 +2963,17 @@ schedule, its Kingman prediction of 7.444 holds only if service-time
 variability is negligible, which it did not say, and in two places it called a
 gap between how far two statistics move a difference between the statistics
 themselves. Each now says what the data and the sources support.
+
+## D89. The README kept three statements the manuscripts had already corrected.
+
+**CLOSED 2026-12-07** The README said the store-release anomaly had been
+reported without a condition attached, which D83 corrected in the manuscripts:
+Liu et al. name platforms and a placement, though no rule. Its H85 row said
+only one of the two capacity steps crosses a 128-byte line, the wording D77
+corrected: in the 8-byte case the slot array goes from half of one line to all
+of it and crosses no line boundary. Its protocol note said every hypothesis
+from H56 on ran on wall power confirmed at both ends of the run; the harness
+captured the power state only from 17 November, and of the earlier files some
+carry the author's note of AC power in their headers, a few of them at both
+ends, and some carry none. The note no longer claims a power state for every
+row, and all three statements now say what the records show.

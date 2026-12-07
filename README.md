@@ -22,13 +22,14 @@ single-consumer ring on a fanless Apple M4, replacing a store-release with a
 `dmb ish` barrier and a plain store is 2.5766 times cheaper per message when
 the cursor line is contended and 2.7008 times more expensive once it is
 resident in L1. That a store-release can cost more than a stronger barrier has
-been reported before without a condition attached. Three conditions that decide
+been reported before, for particular platforms and placements but with no rule
+for when. Three conditions that decide
 it are measured here.
 
 The second is what the protocol itself revealed. Eight of the thresholds
 pre-registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
-fixes a threshold; it does not aim one.** The eight instances, the register of 88 defects they came from, and eleven automated checks that refuse a manuscript
+fixes a threshold; it does not aim one.** The eight instances, the register of 89 defects they came from, and eleven automated checks that refuse a manuscript
 whose numbers or figures disagree with the files they come from are all here.
 The checks are documented in [docs/gates.md](docs/gates.md) so another project
 can adopt them without taking anything else from this one.
@@ -120,15 +121,16 @@ nothing, and each hypothesis is committed to
 
 > **Two protocols live in this repository and the difference matters.** The
 > results above, and every hypothesis from H56 onward, use the final
-> protocol: at least 30 independent process launches per configuration, on wall
-> power confirmed at both ends of the run, with the launch as the unit of
+> protocol: at least 30 independent process launches per configuration, with the launch as the unit of
 > observation and a paired sign test across launches. Nineteen earlier rows in
 > [`docs/experiments.md`](docs/experiments.md) are tagged `PRELIMINARY
 > PROTOCOL:` because they predate that change and come from 3 to 10 epochs
 > inside a single process, some of them on battery. Those rows are kept rather
 > than deleted, are excluded from the manuscript, and should be read as
-> estimates with understated uncertainty. Each results file states its own
-> power state and launch count.
+> estimates with understated uncertainty. Each results file states its own launch count and power state: from 17
+> November the harness captures the power state at both ends of the run, and
+> earlier files carry only the author's note of it in their headers, where one
+> was made.
 
 ## Results so far
 
@@ -201,7 +203,7 @@ every row below carries the clock measured in its own arm.
 | A/B feed lines and gap recovery over MoldUDP64, per delivered message above the floor | one line 7.5 cycles; a second lossless line 10.7 (1.43x, 1.67x on the synthetic feed); with 3% loss on each line, recovery through the other line and the re-request server costs no more, since lost packets never arrive. Delivery stayed exact in every epoch (one checksum across all conditions), 47 requests and 2,351 resent messages on the real feed | same |
 | One book consolidated across two exchanges (BX and PSX, 2019-07-30, 8,849 shared symbols, 59.2 million messages merged by timestamp) | keeping the consolidated top as messages arrive costs 23.5 cycles per message on top of the two venue books (15% of them); re-reading both venues for every instrument every 1,000 messages costs 110, a 4.7x difference that is 3.1x the instructions and 5.3x the L1D misses. Counting every displayed order the two venues locked 360 times and crossed 33 times inside continuous trading; counting only levels of at least 100 shares, 82 and 2, with the longest cross falling from 212.8 s to 0.110 ms. The apparent cross-venue arbitrage is almost entirely odd lots, which are not protected quotations. A view rebuilt every 1,000 messages missed both round-lot crossings; the incremental view, 5.3x cheaper per message, saw both | [`results/2026-11-14_m4_fix_cross.txt`](results/2026-11-14_m4_fix_cross.txt) |
 | The order book as a heap of orders, per message above decoding alone (real BX feed, 10 million messages, every structure at its best) | sorted price levels 94.9 cycles for the best price and 94.9 for the best price with its depth, the same operation; a binary heap of orders with an index 161.1 and 218.3, so 1.70x and 2.30x. Which deletion policy wins reverses with the feed: lazy against indexed is 1.53 on the real feed and 0.79 on the synthetic one, because an index costs per sift step and lazy deletion costs per stale pop (4,200,776 against 50,547) | [`results/2026-11-14_m4_heap_pruned.txt`](results/2026-11-14_m4_heap_pruned.txt) |
-| Which property of the ring governs the H84 sign change: slot count, bytes occupied, or producer run-ahead | **The bytes.** With a 128-byte padded slot the break is absent: 215.173 against 213.955 cycles, ratio **1.0057**, and 0 of 20 launches reach the registered bar of 2.0. With an 8-byte slot the same capacity step breaks: 82.764 to 172.992, ratio **2.0902**, 18 of 20 launches, p = 4.0e-04. Slot count and run-ahead double in both steps; only one crosses a 128-byte line. L1D writebacks and refills saturate at 1.0 and 2.0 per message at that line and stay flat across a further factor of sixteen in footprint | [`results/2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt) |
+| Which property of the ring governs the H84 sign change: slot count, bytes occupied, or producer run-ahead | **The bytes.** With a 128-byte padded slot the break is absent: 215.173 against 213.955 cycles, ratio **1.0057**, and 0 of 20 launches reach the registered bar of 2.0. With an 8-byte slot the same capacity step breaks: 82.764 to 172.992, ratio **2.0902**, 18 of 20 launches, p = 4.0e-04. Slot count and run-ahead double in both steps; only in the 8-byte case does the slot array go from half of one 128-byte line to all of it. L1D writebacks and refills saturate at 1.0 and 2.0 per message at that line and stay flat across a further factor of sixteen in footprint | [`results/2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt) |
 | How long a real order rests, from its own timestamps (NASDAQ BX 2019-07-30, 4.4 million orders that ended inside the window) | of those that arrived at the best price, 2.71% are gone within 100 us, 9.94% within 1 ms, 20.66% within 10 ms and 53.88% within 1 s, with a mean of 21.6 s. Posting quotes for milliseconds describes a minority of real orders, not the norm | same |
 
 <p align="center">
