@@ -28,7 +28,7 @@ it are measured here.
 The second is what the protocol itself revealed. Eight of the thresholds
 pre-registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
-fixes a threshold; it does not aim one.** The eight instances, the register of 75 defects they came from, and eleven automated checks that refuse a manuscript
+fixes a threshold; it does not aim one.** The eight instances, the register of 80 defects they came from, and eleven automated checks that refuse a manuscript
 whose numbers or figures disagree with the files they come from are all here.
 The checks are documented in [docs/gates.md](docs/gates.md) so another project
 can adopt them without taking anything else from this one.
@@ -314,7 +314,7 @@ reader's light or dark theme.
 - [x] The cross-core hand-off re-measured under the independent-launch protocol, closing the four research questions that rested on rows with no results file (H64)
 - [x] Options pricing kernel and path-dependent accumulation, per step, as decision costs the pipeline has to carry (H65, H66)
 - [x] Two published claims closed and one re-measured at the run length the real feed implies (H67, H68)
-- [x] Which half of the acquire-release pair carries the inversion, by crossing the two sides (H69), replicated with raw records retained (H76) and again at cycle level (H77). The store side carries all of it
+- [x] Which half of the acquire-release pair carries the inversion, by crossing the two sides (H69), replicated with raw records retained (H76) and again at cycle level (H77). The store-side substitution alone reproduces all of it
 - [x] Bursty arrivals (Hawkes process) beyond the real day: what clustering alone costs the tail, at the edge of capacity, and at the measured ceiling, with the operating-system build replicated (H70 to H72, H75)
 - [x] Which statistic predicts the tail cost of clustered arrivals: squared coefficient of variation of interarrival times against Fano factor of counts (H74)
 - [x] Whether the release store serialises coherence transactions a plain store pipelines, on both threads, with memory-order violations and writebacks counted (H78 to H81)

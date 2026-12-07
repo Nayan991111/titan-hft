@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-05: seventy five closed, none partly closed, none open. Seventy five entries in all.**
+**Status at 2026-12-07: eighty closed, none partly closed, none open. Eighty entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2757,3 +2757,78 @@ that repeated it. The H90 entry in docs/experiments.md carries the same wording
 as it was written at the time and is left as the record of that time. Found
 rereading the section against its own numbers before sending it to an outside
 reader.
+
+## D76. The paper said every registration was pushed before its data, and the only outside record shows none of them.
+
+**CLOSED 2026-12-07** The method section said each registration was pushed to a
+public remote before the data it governs was collected, so the ordering was
+externally checkable rather than asserted, and the discussion said thresholds
+were pushed before the data existed. GitHub's push log reaches back to 10
+November and covers twenty results files, from H69 to H89. For none of them
+does the log show the registration commit on the remote before the run time
+written in the file's own header: for six the earliest push that shows it falls
+in the same minute as the run, and for fourteen it is later. The log is
+incomplete, with pushes missing between the recorded ones, so it cannot show
+the reverse either, but a reader checking the sentence the way it invited would
+find nothing behind it. What the history does show is the commit order: in
+every one of the 109 pairs of a hypothesis row and its own results file, the
+row was committed first. Commit times come from the measuring machine's clock,
+so that order is recorded, not independently attested. Both manuscripts now say
+exactly that, and say committed where they said pushed. Found by checking the
+sentence against GitHub's push log rather than the commit log.
+
+## D77. The abstract put the capacity break between one cache line and two, and it is between half a line and a whole one.
+
+**CLOSED 2026-12-07** Both abstracts said whether the slot array spans one
+cache line or two reverses the comparison. The ISPASS discussion said the arm
+that is faster inside one line is slower once the array spans two, and its
+results called the break a cache-line crossing. The slot region is page aligned
+and the slot eight bytes, so at capacities 8 and 16 the array occupies 64 and
+128 bytes: half of one 128-byte line, then all of it. At the break the array
+never spans two lines and nothing crosses a line boundary. The body of the
+paper had it right. The conclusion of main.tex also named the ring's capacity
+as a condition, after its own boundary subsection showed the sign change
+belongs to cache geometry and not to capacity, and its discussion cited
+capacity 16, where no per-launch test was run, instead of 1024, where one was.
+Both contribution lists sent the reader for the geometry result to the
+section on cycles, which does not contain it. Every such sentence now says the
+break comes where the slot array first fills a 128-byte line, the discussion
+cites capacity 2 against 1024 at 20 of 20 launches each, and the boundary
+subsection carries its own label.
+
+## D78. The paper called acquire-release the dearest ordering at ten million messages, and it ties.
+
+**CLOSED 2026-12-07** The run-length section and the fourth contribution said
+that at ten million messages acquire-release is the dearest of the three
+orderings, and that the cheapest at the short run length is the dearest at the
+long one. The medians are 221.990 cycles for acquire-release and 221.250 for
+sequential consistency, and the results file's own summary says the two cost
+the same to within 1.3 percent at five and ten million messages. Nothing
+separates them. The point the sentences served stands on what the data
+support: acquire-release is the cheapest by a factor of four at 200,000
+messages and costs more than twice the fenced arm at ten million. Both
+sentences now say that.
+
+## D79. The paper put the whole effect on the store side and said it changes sign with which half is changed.
+
+**CLOSED 2026-12-07** The abstracts said crossing the halves localises the
+effect entirely to the store side, both conclusions said the comparison changes
+sign along all three conditions, which half is changed among them, and the
+first contribution announced three conditions while naming two. Substituting
+on the load side alone saves 0.2797 of the contended difference, so the load
+side carries part of the effect by itself; the store-side substitution alone
+reproduces all of it, 1.0702, because the two are sub-additive. A sign change
+along the half that is changed exists only in the resident state, on a
+load-side difference under two percent that no test in the paper covers. Which
+half is changed decides how much of the difference appears. The abstracts, the
+first contribution, both conclusions and the README line that said the store
+side carries all of it now say that.
+
+## D80. Three sentences described the manuscript and its artifact wrongly.
+
+**CLOSED 2026-12-07** Both manuscripts said the run-length sweep's four
+message counts are stated in the abstract rather than averaged over; neither
+abstract mentions the sweep. The ISPASS version said defects are published in
+the repository and that the register is published, while its own artifact
+section says the repository is withheld until acceptance. The first clause is
+deleted; the other two now say recorded, and archived with the artifact.

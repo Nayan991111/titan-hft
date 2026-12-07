@@ -166,6 +166,9 @@ PERCENT: dict[str, tuple[str, str]] = {
     "0.0317": ("measured", "2026-11-21_m4_probe.txt"),
     "2.1": ("measured", "2026-11-21_m4_h77_cycles.txt"),
     "1.8": ("measured", "2026-11-21_m4_h77_cycles.txt"),
+    # Acquire-release against sequentially consistent at five and ten million
+    # messages, stated in the run-length file's own summary. D78.
+    "1.3": ("measured", "2026-11-16_m4_runlength.txt"),
 }
 
 # Numbers that are part of the typesetting rather than the science. Each needs

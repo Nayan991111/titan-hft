@@ -53,9 +53,9 @@ Replacing a store-release with a \texttt{dmb ish} barrier and a plain store
 costs 2.5766 times fewer cycles per message when the cursor line is contended
 and 2.7008 times more once it is resident in L1, each in 30 of 30 independent
 launches. That a store-release can cost more than a stronger barrier has been
-reported before without a condition; we measure three that decide it. Crossing the halves of the acquire-release pair localises the effect
-entirely to the store side, and whether the slot array spans one
-cache line or two reverses it again. Most of the difference is time spent waiting after an L1D
+reported before without a condition; we measure three that decide it. The store-side substitution alone
+reproduces the whole contended gap, and the comparison reverses again where the ring's slot
+array first fills a 128-byte line. Most of the difference is time spent waiting after an L1D
 miss, a waiting ratio of 0.2338, whose cause we do not identify: controlling
 for duration leaves a coherence component too small to explain it. Separately,
 arrival clustering moves the tail further than any ordering construct here, and
@@ -136,8 +136,9 @@ bounds what ordering costs, and does not name a cheaper ring that exists.
 store-release can cost more than a stronger barrier is already
 reported~\cite{liu2020barriers,arden2023riscv}, without stating when, and
 Liu et al. recommend measuring it for that reason. The first condition measured
-here is caching state, and a second, the ring's cache geometry, appears in
-Section~\ref{sec:cycles} and reverses the comparison again: substituting \texttt{dmb ish} and a plain store for the release
+here is caching state; the second, which half of the pair carries the
+substitution, is the next contribution; and the third, the ring's cache
+geometry, appears in Section~\ref{sec:boundary} and reverses the comparison again: substituting \texttt{dmb ish} and a plain store for the release
 store costs 2.5766 times fewer cycles per message when the cursor line is
 contended and 2.7008 times more when it is resident in L1, each at 30 of 30
 launches, so the comparison changes sign rather than magnitude. Two runs with
@@ -171,7 +172,7 @@ cheapest contended ring is the dearest resident one.
 The core clock on this part tracks elapsed busy time rather than work
 completed. A comparison that is stable in principle therefore moves by a stated
 16.33 times between 200,000 and 10,000,000 messages, and the ordering that is
-cheapest at the short run length is the dearest at the long one. This is a
+cheapest at the short run length costs more than twice the cheapest at the long one. This is a
 post-2009 instance of the general phenomenon named by Mytkowicz et
 al.~\cite{mytkowicz2009wrong}, whose demonstrated bias sources were UNIX
 environment size and link order; duration-driven frequency scaling and
@@ -181,8 +182,8 @@ time.
 \item \textbf{The lead results reproduce across time and a platform revision,
 not merely across a re-analysis.} The barrier cross was re-run in full, 30
 fresh launches three days after the original, on a macOS build the original
-did not run on. The contended inversion returned at 2.5401 against a published
-2.57, the resident one at 2.5146 against 2.75 with its sign intact, and both
+did not run on. The contended inversion returned at 2.5401 against the
+original run's 2.57, the resident one at 2.5146 against 2.75 with its sign intact, and both
 caching rankings came back identical arm for arm. The arrival process result
 was re-run the same way, 30 fresh launches two days later across the same
 operating system update: the peak of the random over periodic curve returned
@@ -211,7 +212,7 @@ resident, each at 30 of 30. Recomputing the nanosecond ratios from the
 committed records of the earlier run with the same aggregation puts the
 contended figure 2.1 percent from its cycle counterpart and the resident figure
 7.3 percent from its own, and the resident cycle figure within 1.8 percent of
-the originally published 2.75. The frequency difference
+the original run's 2.75. The frequency difference
 between the two compared arms is 1.0086 contended and 1.0611 resident, which
 accounts for the gap. The registered check on frequency spread was written over
 all five arms rather than over the compared pair and failed at 1.1922, driven by
@@ -302,7 +303,7 @@ queue on commodity multicore is the cache traffic its index variables generate,
 and that a layout chosen against the coherence protocol rather than against the
 algorithm reduces it. That paper is the reason the cursors in this
 implementation sit on separate lines, and it is why the capacity sweep in
-Section~\ref{sec:cycles} separates slot count from the footprint the slots
+Section~\ref{sec:boundary} separates slot count from the footprint the slots
 occupy. What it did not have to contend with is a machine whose cores differ
 from each other and whose clock depends on how long the core has been busy.
 
@@ -424,8 +425,7 @@ the interventions they consider.
 
 This study is conducted that way. Ninety-four hypothesis rows and five exploratory
 calibrations carry thresholds fixed before the corresponding measurement
-existed, each registration was pushed to a public remote before the data it
-governs was collected, and every verdict is recorded against the row that
+existed, each registration was committed before the data it governs existed, and every verdict is recorded against the row that
 predicted it, refutations included. Defects found during the work are published
 in the repository rather than silently corrected, and they include the ones that
 invalidated earlier claims of this paper's own. No pre-registered microbenchmark
@@ -701,7 +701,7 @@ two million messages. There the contended acquire-release arm costs 204.493
 cycles per message against 218.880 at ten million, consistent with the
 run-length effect of Section~\ref{sec:runlength}; every ratio is formed
 within a launch, so no comparison crosses run lengths. The run-length sweep uses 20 launches at each of
-its four message counts, which the abstract states rather than averaging over.
+its four message counts.
 Verdicts use the exact two-sided sign test on the per-launch direction, for
 which 21 of 30 is the threshold at $p < 0.05$. We report the count and the exact
 $p$ value, never a normal approximation, and we report the direction and the
@@ -739,8 +739,9 @@ it begins rather than failing obscurely partway through.
 \label{sec:gates}
 
 Each hypothesis is a row carrying its thresholds, written and committed before
-the measurement it governs exists, and pushed to a public remote before the data
-is collected, so the ordering is externally checkable rather than asserted. The
+the measurement it governs exists. The commit history shows that order for every
+row; commit times come from the measuring machine's clock, so the order is
+recorded, not independently attested. The
 verdict is recorded against the row that predicted it, including every
 refutation. Where a threshold failed, the registered consequence was followed
 rather than reinterpreted: the first three contributions of this paper are
@@ -758,7 +759,7 @@ because the mechanical ones passed for days while the paper compared the wrong
 statistic.
 
 Defects found during the work are published in the repository rather than
-silently corrected. Seventy five are recorded at the time of writing, and they
+silently corrected. Eighty are recorded at the time of writing, and they
 include the ones that invalidated earlier claims of this paper, the one where a
 registered threshold was specified over the wrong set of arms, and the one where
 a validation returned a negative answer that nobody read.
@@ -770,7 +771,7 @@ Everything behind this paper is archived under a persistent identifier:
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
 committed records across 56 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 94 hypothesis rows, the defect register of 75 entries, the analysis
+table of 94 hypothesis rows, the defect register of 80 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -948,8 +949,9 @@ The consequence is not a widened error bar. It changes the answer. Ranking
 three orderings at 200,000 messages gives acquire-release at 21.930, fenced at
 86.280 and sequentially consistent at 178.795, so acquire-release is the
 cheapest by a factor of four. Ranking the same three at ten million gives
-221.990, 99.185 and 221.250, so acquire-release is the dearest and fenced is
-the cheapest by more than a factor of two. A reader who benchmarked at 200,000
+221.990, 99.185 and 221.250, so acquire-release and sequentially consistent cost
+the same to within 1.3 percent and fenced is the cheapest by more than a factor
+of two. A reader who benchmarked at 200,000
 messages and a reader who benchmarked at ten million would recommend opposite
 constructs, from the same binary on the same machine.
 
@@ -1165,6 +1167,7 @@ is excluded. The account is neither excluded nor supported, and we report it as
 open.
 
 \subsection{A boundary, and which property of the ring produces it}
+\label{sec:boundary}
 
 The comparison is not a fixed property of the two instruction sequences. Swept
 over ring capacity with the cursor line contended, its sign changes three times
@@ -1233,9 +1236,9 @@ that is not a performance rule. A store-release is cheaper than a full barrier
 followed by a plain store when the cursor line is resident in L1, by 2.7008 in
 cycles, and more expensive when the line is contended, by 2.5766, and which of
 those two regimes a queue is in depends on how the two threads are scheduled
-rather than on anything in the source. The comparison also depends on ring
-capacity, non-monotonically, and the arm that is faster at capacity 2 is slower
-at capacity 16.
+rather than on anything in the source. The comparison also depends on the ring's cache geometry: the arm
+that is faster at capacity 2 is slower at capacity 1024, each in 20 of 20
+launches, and the break comes where the slot array first fills a 128-byte line.
 
 The practical reading is therefore narrow and we state it narrowly. On a
 fanless M4, for a single-producer single-consumer ring with padded cursors, the
@@ -1278,8 +1281,7 @@ prediction without an analysis plan is inert.
 Every threshold in the list above satisfies both halves of that exchange. Each
 was a directional prediction, and each came with an analysis plan specific
 enough to execute without further choices: the cells, the statistic, the
-comparison and the bound were all written down and pushed before the data
-existed. The failure is in neither half. It is in the join between them, in
+comparison and the bound were all written down and committed before the data existed. The failure is in neither half. It is in the join between them, in
 whether the analysis plan is a test of the prediction it was written under, and
 that join is not what the exchange is about. Ledgerwood separates two things
 that can be pre-registered; she does not ask whether the second is a test of the
@@ -1441,8 +1443,9 @@ monitoring unit rather than from the timer.
 
 A store-release and a full barrier followed by a plain store are not ordered by
 cost on this part. Which is cheaper depends on whether the cursor line is
-contended, on which half of the ring the construct is changed, and on the ring's
-capacity, and the comparison changes sign along all three. The effect is large,
+contended and on the ring's cache geometry, and the comparison changes sign
+along both. Which half of the ring is changed decides how much of the
+difference appears: the store-side substitution alone reproduces all of it. The effect is large,
 2.5766 in cycles contended and 2.7008 in the other direction when resident, and
 it reproduces across thirty independent launches and across both threads of the
 ring.
