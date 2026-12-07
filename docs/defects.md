@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-07: eighty four closed, none partly closed, none open. Eighty four entries in all.**
+**Status at 2026-12-07: eighty eight closed, none partly closed, none open. Eighty eight entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2893,3 +2893,73 @@ pointing the practitioner paragraph to the boundary subsection instead of
 restating it. The manuscript carries a label at the end of its last body
 paragraph, and the delivery script now refuses any build in which that label
 falls after page nine.
+
+## D85. D76 read GitHub's push log the wrong way and understated what it shows.
+
+**CLOSED 2026-12-07** D76 said that for none of the twenty results files from
+H69 to H89 does GitHub's push log show the registration on the remote before
+the run. It reached that by taking, for each registration commit, the first
+push whose starting point already contained it. A push carries a commit to the
+remote at the moment it is made, so the right test is the first push whose
+result contains it. Read that way the log shows the registration on the remote
+before the run for three of the twenty, H74, H77 and H85; in the same minute as
+the recorded start for six; and later for eleven. The log is incomplete, so a
+later first sighting does not prove a later push. Six results files say in
+their own headers that the commit they ran was pushed before the data existed.
+For two, H74 and H77, the log confirms it, at 13:39 against a 14:35 run and
+09:33 against 09:54. For three it shows the push in the same minute as the
+recorded start, which minute resolution cannot order. For
+results/2026-11-21_m4_probe.txt the log first shows the commit at 11:58 IST,
+a minute after the recorded start of 11:57. The manuscripts already say only
+what D76 left them saying, that the commit order is recorded and not
+independently attested, which is true under either reading, so they do not
+change. D76 stands as written, with this correction to its count.
+
+## D86. The paper said the run-length sweep's power state was not recorded, and the file says it was confirmed.
+
+**CLOSED 2026-12-07** Both manuscripts said the power state of the run-length
+sweep was not recorded because the harness began capturing it two days later.
+It began the next day, and the sweep's results file, in a header written when
+the sweep was run, says that AC power was confirmed with pmset at the start and
+at the end. D12, which added the file's POWER line saying not recorded, did not
+reconcile that line with the header above it. The two are consistent once read
+as what they are: the harness captured nothing, and the author recorded a check
+by hand. The manuscripts now say that, and call the note an attestation rather
+than a captured reading.
+
+## D87. Two statements about the frequency gap and one about the statistic were looser than the data.
+
+**CLOSED 2026-12-07** Both manuscripts said the clock ratio between the
+compared arms, 1.0086 contended and 1.0611 resident, accounts for the gap
+between the nanosecond and cycle readings, and the results section said the
+nanosecond figures understate the cycle figures because of it. The gaps are 2.1
+and 7.3 percent: the clock explains most of the resident gap and less than half
+of the contended one. Both places now say so. The results section also said
+every figure is a median over launches, paired within launch, which reads as a
+median of per-launch ratios. The headline ratios are ratios of medians, each
+arm's figure for a launch being its median over epochs; the pairing enters only
+through the sign test. Taken as the median of per-launch ratios the contended
+figure would be 2.6083 rather than 2.5766. The section now states which
+statistic it reports.
+
+## D88. Seven statements in the arXiv-only sections went beyond their sources.
+
+**CLOSED 2026-12-07** The contribution headed the run-length hazard as specific
+to heterogeneous consumer silicon, and two places said its bias source did not
+exist on a general-purpose CPU in 2009, when Emurian et al. describe the same
+source on an Intel part; both now say only that Mytkowicz et al. did not study
+it, and the related work credits Emurian et al. with it. The related work said
+the store-release studies ran on Cortex-A53, A72 and A73 only, leaving out
+Arden et al.'s M1 Pro. It said the Hawkes generator is validated against six
+analytic oracles and produces bit identical schedules on Apple silicon and x86
+Linux; its six tests include one that only prints and two that check
+properties rather than analytic values, and no record in the repository
+compares schedules across the two platforms, so the sentence now lists what the
+tests check. It said barriers appear in Khayet and Morrison's study only as
+controls, when they also use one diagnostically. It described Cockburn et al.'s
+sample as venues rather than journals. The clustering result compared arms
+that differ in excitation timescale but was described as replacing a periodic
+schedule, its Kingman prediction of 7.444 holds only if service-time
+variability is negligible, which it did not say, and in two places it called a
+gap between how far two statistics move a difference between the statistics
+themselves. Each now says what the data and the sources support.
