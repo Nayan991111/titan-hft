@@ -206,6 +206,29 @@ struct ProbeSpec {
     decimals: [usize; 3],
 }
 
+/// H91: run half of the epochs with the cyclic arm order reversed, so that every
+/// arm is preceded by a different arm than in the default order. The rotation
+/// keeps the cyclic order, which means a carry-over effect from one arm to the
+/// next would be identical in every launch and pairing within the launch would
+/// not remove it (D81). Reversing the order changes every arm's predecessor
+/// while the arms, the epochs and the record format stay exactly as they are.
+/// Off by default, so every earlier run is reproduced unchanged.
+fn order_probe() -> bool {
+    use std::sync::OnceLock;
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::args().any(|a| a == "orderprobe"))
+}
+
+/// With `orderprobe`, run the reversed half first. The run script sets this on
+/// alternate launches, so the reversed order is not always the later half of a
+/// launch and a drift across the epochs of a launch cannot pose as an order
+/// effect.
+fn reverse_first() -> bool {
+    use std::sync::OnceLock;
+    static F: OnceLock<bool> = OnceLock::new();
+    *F.get_or_init(|| std::env::args().any(|a| a == "revfirst"))
+}
+
 /// Vary the wait strategy at a fixed arm instead of the arm at a fixed wait.
 fn wait_sweep() -> bool {
     use std::sync::OnceLock;
@@ -533,9 +556,17 @@ fn main() {
     // Arms rotate by a stride coprime with the arm count so that position in
     // the epoch is not fixed per arm; 3 and 10 are coprime.
     let mut broken: Vec<String> = Vec::new();
+    if order_probe() {
+        assert!(epochs % 2 == 0, "orderprobe needs an even number of epochs");
+    }
     for epoch in 0..epochs {
+        let reverse = order_probe() && ((epoch >= epochs / 2) != reverse_first());
+        if order_probe() {
+            println!("bd_dir epoch={epoch} dir={}", if reverse { "reverse" } else { "forward" });
+        }
         for k in 0..cases.len() {
-            let idx = (k + epoch * 3) % cases.len();
+            let pos = if reverse { cases.len() - 1 - k } else { k };
+            let idx = (pos + epoch * 3) % cases.len();
             let (f, must_be_exact) = cases[idx];
             let ok = f(epoch, n, pmu.as_ref(), caps[idx]);
             if must_be_exact && !ok {
