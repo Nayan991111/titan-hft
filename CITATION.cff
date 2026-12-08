@@ -8,7 +8,7 @@ abstract: >-
   single-consumer ring on a fanless Apple M4. Includes the measurement
   harness, a user-space interface to the Apple performance monitoring unit,
   every raw run, a register of 95 pre-registered hypothesis rows with their
-  verdicts, a register of 89 logged defects in the author's own method, and
+  verdicts, a register of 90 logged defects in the author's own method, and
   eleven automated checks that refuse a manuscript whose numbers, thresholds
   or figures do not match the files they are drawn from. The checks are
   documented separately so they can be adopted without this project.

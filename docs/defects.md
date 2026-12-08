@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-07: eighty nine closed, none partly closed, none open. Eighty nine entries in all.**
+**Status at 2026-12-08: ninety closed, none partly closed, none open. Ninety entries in all.**
 Partly closed are D4, where the lead results are now fully recomputable but a
 cycle-level replication still needs an interactive run with root, and D8,
 where the hypothesis that latency tracks the coefficient of variation rather
@@ -2977,3 +2977,15 @@ captured the power state only from 17 November, and of the earlier files some
 carry the author's note of AC power in their headers, a few of them at both
 ends, and some carry none. The note no longer claims a power state for every
 row, and all three statements now say what the records show.
+
+## D90. The abstracts kept the wording D83 corrected everywhere else.
+
+**CLOSED 2026-12-08** D83 corrected the first contribution, which had said the
+store-release anomaly was reported without stating when, and D89 the README,
+but both abstracts still said it had been reported without a condition. Liu et
+al. name platforms and a placement, though no rule. Both abstracts now say it
+was reported without a rule for when. The ISPASS abstract also said the paper
+publishes the defect register, while its artifact section withholds the
+repository until acceptance; it now says the register is released. Found while
+preparing the ISPASS abstract registration, by reading the abstract as a
+reviewer would read it on its own.
