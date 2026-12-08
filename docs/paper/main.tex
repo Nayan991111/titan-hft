@@ -773,8 +773,7 @@ a validation returned a negative answer that nobody read.
 
 Everything behind this paper is archived under a persistent identifier:
 \texttt{10.5281/zenodo.24490480}, with the working repository at
-\url{https://github.com/Nayan991111/titan-hft}. The archive carries 331941
-committed records across 56 results files, the measurement harness, the
+\url{https://github.com/Nayan991111/titan-hft}. The archive carries 333741 committed records across 57 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
 table of 95 hypothesis rows, the defect register of 89 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
@@ -1434,9 +1433,13 @@ apply no family-wise correction. The headline results are at
 $p = 1.86\times10^{-9}$ and $p = 1.91\times10^{-6}$ and survive any reasonable
 correction for a family of this size; a marginal result in this register should
 be read as one test among many and not as a standalone finding. Where a sign
-test is reported, the count of launches is reported with it, so a reader can apply a correction of their choosing. Arm order
-is rotated, not randomised, so carry-over from one arm to the next would recur
-in every launch and pairing would not remove it; it is untested.
+test is reported, the count of launches is reported with it, so a reader can apply a correction of their choosing. Arm order is rotated, not randomised, so carry-over from one arm to the next
+would recur in every launch and pairing would not remove it. A registered test
+reversed the order in half of every launch: the contended ratio went from
+2.5683 to 2.4537 and the resident one from 2.6907 to 2.7425, the inversion held
+in 30 of 30 launches in both orders, and both shifts stay inside the registered
+band. The contended shift points the same way in 27 of 30 launches, so a
+carry-over of a few percent exists, against an effect of a factor of 2.5.
 
 \subsection{Timing resolution}
 
