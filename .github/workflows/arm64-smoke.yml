@@ -1,0 +1,63 @@
+name: arm64-smoke
+
+# Manual only. Builds titan-barrier on a GitHub-hosted Linux ARM64 runner and
+# runs one short launch, to show that the binary builds there, reads the ARM
+# generic timer, and keeps every ordered arm exact on a non-Apple ARMv8 core.
+# This is a smoke test and not a measurement: the launch is short and the
+# machine is a shared virtual machine, so no number from it is data and none
+# is cited anywhere.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: titan-barrier smoke (linux arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          if ! command -v rustup >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Toolchain versions
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version && cargo --version
+      - name: Machine
+        run: |
+          {
+            echo "uname: $(uname -a)"
+            echo "nproc: $(nproc)"
+            lscpu
+            echo "cpuinfo:"; grep -m4 -E "^(CPU implementer|CPU architecture|CPU variant|CPU part)" /proc/cpuinfo || true
+            echo "clocksource: $(cat /sys/devices/system/clocksource/clocksource0/current_clocksource 2>/dev/null || echo unknown)"
+          } | tee machine.txt
+      - name: Build
+        run: cargo build --release --locked -p titan-spsc --bin titan-barrier
+      - name: One short launch (not data)
+        run: |
+          ./target/release/titan-barrier 200000 2 | tee smoke.txt
+          cases=$(sed -n 's/^bd_config .* cases=\([0-9]*\) .*/\1/p' smoke.txt)
+          epochs=$(sed -n 's/^bd_config .* epochs=\([0-9]*\) .*/\1/p' smoke.txt)
+          records=$(grep -c '^bd impl=' smoke.txt)
+          echo "cases=$cases epochs=$epochs records=$records"
+          test -n "$cases" && test -n "$epochs"
+          test "$records" -eq $((cases * epochs))
+          if grep '^bd impl=' smoke.txt | grep -v 'order=unordered' | grep -q 'sum_ok=0'; then
+            echo "an ordered arm lost or duplicated a message"; exit 1
+          fi
+          echo "every ordered arm exact in $records records"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm64-smoke
+          path: |
+            machine.txt
+            smoke.txt
