@@ -13,12 +13,10 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-08: ninety closed, none partly closed, none open. Ninety entries in all.**
-Partly closed are D4, where the lead results are now fully recomputable but a
-cycle-level replication still needs an interactive run with root, and D8,
-where the hypothesis that latency tracks the coefficient of variation rather
-than the Fano factor is registered but not yet run. D5, D6 and D7 were each
-partly misdiagnosed and every entry carries its correction.
+**Status at 2026-12-11: ninety-two closed, none partly closed, none open. Ninety-two entries in all.**
+D4 and D8 were each partly closed first and fully closed later, and both
+entries record that order. D5, D6 and D7 were each partly misdiagnosed and
+every entry carries its correction.
 
 ---
 
@@ -2989,3 +2987,34 @@ publishes the defect register, while its artifact section withholds the
 repository until acceptance; it now says the register is released. Found while
 preparing the ISPASS abstract registration, by reading the abstract as a
 reviewer would read it on its own.
+
+## D91. Two front-page figures counted exploratory rows as pre-registered and verdict words anywhere in a row.
+
+**CLOSED 2026-12-11** The graphical abstract and the methodology figure on the
+repository's front page said 100 pre-registered hypotheses, 94 carrying a
+recorded verdict and 48 recording a refutation, from 321,079 measured records.
+Three faults produced those numbers. The row count took the H rows and also
+the five E rows, which are exploratory and say so in their own text. The
+verdict and refutation counts searched the whole row for a verdict word, so
+evidence and notes that mention a refutation or a failure in passing were
+counted; D48 removed this fault from hypotheses.svg but not from these two
+figures. The record count used five of the eleven record prefixes, so it left
+out the barrier records the headline rests on and disagreed with the record
+count the manuscripts state. The figures now count H rows only, read each
+verdict from the Status column with the parser that draws hypotheses.svg, and
+count records as scripts/check_record_lines.py does: 95 pre-registered
+hypotheses, every one with a recorded outcome, 45 recording a refuted or
+unsupported part, from 333,741 records. check_figure_claims.py had recounted
+with the same faults and so agreed with them; it now recounts independently
+from the Status column, and it fails when the old numbers are put back. Found
+in the morning audit of open items, where it had been listed since 8 December.
+
+## D92. The register's status paragraph still called D4 and D8 partly closed.
+
+**CLOSED 2026-12-11** The status line at the top of this file said no entry
+was partly closed, and the sentence under it named D4 and D8 as partly closed,
+with D4 still waiting for a cycle-level replication under root and D8 for its
+coefficient of variation hypothesis to run. Both entries record their full
+closure on 20 and 21 November. The sentence was written before those closures
+and never revisited. It now says that both were partly closed first and fully
+closed later. Found while updating the status line for D91.

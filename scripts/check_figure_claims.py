@@ -32,7 +32,6 @@ TEX = ROOT / "docs" / "paper" / "main.tex"
 
 RUNS = {"5M": "2026-11-18_m4_burst.txt", "7M": "2026-11-19_m4_burst7.txt"}
 WAITS = ("spin", "isb", "wfe")
-VERDICT_WORDS = ("supported", "refuted", "failed", "untestable", "inconclusive")
 
 
 def read(path):
@@ -162,35 +161,40 @@ def main():
         if frag not in abstract:
             problems.append(f"fig-abstract.svg does not state '{frag}'")
 
+    # Recounted here independently of the generator. Only H rows are
+    # pre-registered; E rows are exploratory. The verdict is read from the
+    # Status column (the third cell), never from a word anywhere in the row,
+    # because evidence and notes mention "refuted" and "failed" in passing.
+    # A row records a refutation when its Status names a refuted or not
+    # supported part. D91: the earlier count took 100 rows, 94 verdicted and
+    # 48 refuted from whole-row word matches.
     text = DOC.read_text(encoding="utf-8")
-    rowtext = {}
+    status = {}
     for line in text.splitlines():
-        m = re.match(r"^\| ([HE]\d+[a-c]?) \|", line)
-        if m:
-            rowtext[m.group(1)] = line.lower()
-    rows = len(rowtext)
-    verdicted = 0
-    refuted = 0
-    for v in rowtext.values():
-        if any(re.search(rf"\b{w}\b", v) for w in VERDICT_WORDS):
-            verdicted += 1
-        if re.search(r"\brefuted\b", v):
-            refuted += 1
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) > 4 and re.fullmatch(r"H\d+[a-c]?", cells[1]):
+            status[cells[1]] = cells[3].lower()
+    rows = len(status)
+    outcome = re.compile(r"supported|refuted|confirmed|inconclusive|invalid|confound"
+                         r"|not established|not testable|not evaluated|unevaluable")
+    verdicted = sum(1 for v in status.values() if outcome.search(v))
+    refuted = sum(1 for v in status.values() if re.search(r"\brefuted\b|\bnot supported\b", v))
 
-    kv = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
+    # Records as the manuscripts count them (scripts/check_record_lines.py).
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from check_record_lines import PREFIXES, KV
     recs = 0
     for f in sorted(RES.glob("*.txt")):
         for ln in f.open(encoding="utf-8", errors="replace"):
-            head = ln.split(" ", 1)[0]
-            if head in ("pl", "pl_ccdf", "pp", "st", "t2t") and kv.search(ln):
+            if ln.split(" ", 1)[0] in PREFIXES and KV.search(ln):
                 recs += 1
 
-    claim = (f"{rows} hypotheses registered, {verdicted} carry a recorded verdict, "
-             f"{refuted} of them a refutation, from {recs:,} measured records")
+    claim = (f"{rows} hypotheses registered, {verdicted} with a recorded outcome, "
+             f"{refuted} of them recording a refutation, from {recs:,} measured records")
     if claim not in method:
         problems.append(f"fig-method.svg does not state: {claim}")
-    if f"{refuted} rows record" not in abstract:
-        problems.append(f"fig-abstract.svg does not state '{refuted} rows record a refutation'")
+    if f"{rows} pre-registered" not in abstract or f"hypotheses; {refuted} record" not in abstract:
+        problems.append(f"fig-abstract.svg does not state '{rows} pre-registered hypotheses; {refuted} record a refutation'")
 
     # hypotheses.svg is on the repository's front page and was not covered by
     # any check. It sat at 76 hypotheses with 24 pending while the register

@@ -16,6 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from figures_readme import STYLE, load_ccdf, ratio_curve, esc, FIGS, RES, ROOT  # noqa: E402
+from figures import hypotheses, status_class, status_parts  # noqa: E402
+from check_record_lines import PREFIXES, KV  # noqa: E402
 
 DOC = ROOT / "docs" / "experiments.md"
 
@@ -39,27 +41,26 @@ def facts():
     cl = ratio_curve(d72, "hawkes_0.8", "hawkes_0.0", "spin")
     best["clust"] = next(r for r in cl if abs(r[0] - q999) < 1e-9)
 
-    text = DOC.read_text(encoding="utf-8")
-    # Count by ROW, not by word occurrence. A single row can record several
-    # verdicts, because a hypothesis has parts, so counting the word SUPPORTED
-    # and presenting it as a number of hypotheses overstates nothing and
-    # understates badly: the older rows spell their verdicts in lower case, so
-    # a case-sensitive count saw only the handful written recently.
-    rowtext = {m.group(1): m.group(2).lower()
-               for m in re.finditer(r"^\| ([HE]\d+[a-c]?) \|(.*)$", text, re.M)}
-    rows = len(rowtext)
-    words = ("supported", "refuted", "failed", "untestable", "inconclusive")
-    verdicted = sum(1 for v in rowtext.values() if any(re.search(rf"\b{w}\b", v) for w in words))
-    refuted_rows = sum(1 for v in rowtext.values() if re.search(r"\brefuted\b", v))
+    # The register holds two kinds of row. H rows were registered before their
+    # data existed; E rows are exploratory and say so in their own text. Only
+    # H rows are pre-registered hypotheses, so only they are counted as such.
+    # The verdict of a row is read from its Status column by the same parser
+    # that draws hypotheses.svg, never from a verdict word anywhere in the row:
+    # evidence and notes mention words like "refuted" and "failed" in passing,
+    # and counting those overstated both totals (D91, after D48).
+    rows_hs = hypotheses()
+    rows = len(rows_hs)
+    verdicted = sum(1 for _, st in rows_hs if status_class(st)[1] != "pending")
+    refuted_rows = sum(1 for _, st in rows_hs if status_parts(st)[1] > 0)
 
-    # A record is a line that begins with a record prefix AND carries a
-    # key=value pair. Without the second half this counts the human summary
-    # rows that scripts/check_record_lines.py allowlists, which are prose.
-    kv = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=[^\s]")
+    # Records are counted exactly as scripts/check_record_lines.py counts them
+    # for the manuscripts: a line whose first token is a record prefix and
+    # which carries a key=value pair. The figure used a smaller prefix set
+    # and so disagreed with the paper (D91).
     recs = 0
     for f in sorted(RES.glob("*.txt")):
         for ln in f.open(encoding="utf-8", errors="replace"):
-            if ln.split(" ", 1)[0] in ("pl", "pl_ccdf", "pp", "st", "t2t") and kv.search(ln):
+            if ln.split(" ", 1)[0] in PREFIXES and KV.search(ln):
                 recs += 1
     best["rows"], best["verdicted"], best["ref"], best["recs"] = rows, verdicted, refuted_rows, recs
     return best
@@ -94,7 +95,7 @@ def fig_abstract(F):
              "Graphical abstract: arrival timing dominates arrival clustering",
              f"At a fixed mean rate a random schedule costs {F[('7M','spin')][1]:.2f} times a periodic one "
              f"at the 98th percentile, 30 of 30 launches; clustering costs {F['clust'][1]:.2f} times at p99.9. "
-             f"{F['rows']} pre-registered hypotheses, {F['ref']} rows recording a refutation, "
+             f"{F['rows']} pre-registered hypotheses, {F['ref']} of them recording a refutation, "
              f"{F['recs']:,} measured records, one Apple M4.")
     o.append(f'<text class="t1" x="40" y="38" font-size="19" font-weight="500">'
              'When a message arrives matters more than whether messages bunch</text>')
@@ -175,7 +176,7 @@ def fig_abstract(F):
     o.append(f'<text class="t3" x="{x0+700}" y="{ry+54}" font-size="11.5">'
              f'{F["rows"]} pre-registered</text>')
     o.append(f'<text class="t3" x="{x0+700}" y="{ry+70}" font-size="11.5">'
-             f'hypotheses; {F["ref"]} rows record</text>')
+             f'hypotheses; {F["ref"]} record</text>')
     o.append(f'<text class="t3" x="{x0+700}" y="{ry+86}" font-size="11.5">'
              f'a refutation, all published</text>')
 
@@ -237,8 +238,8 @@ def fig_method(F):
     ty = vy + 86
     o.append(f'<rect class="card" x="40" y="{ty}" width="{W-80}" height="62" rx="6"/>')
     o.append(f'<text class="t1" x="62" y="{ty+26}" font-size="12.5" font-weight="500">'
-             f'{F["rows"]} hypotheses registered, {F["verdicted"]} carry a recorded verdict, '
-             f'{F["ref"]} of them a refutation, from {F["recs"]:,} measured records</text>')
+             f'{F["rows"]} hypotheses registered, {F["verdicted"]} with a recorded outcome, '
+             f'{F["ref"]} of them recording a refutation, from {F["recs"]:,} measured records</text>')
     o.append(f'<text class="t2" x="62" y="{ty+46}" font-size="11.5">'
              'A refuted prediction costs nothing to publish and is the only evidence that the thresholds were '
              'real. Three of them appear in this paper.</text>')
@@ -252,5 +253,5 @@ if __name__ == "__main__":
     fig_method(F)
     print(f"fig-abstract.svg  peak {F[('7M','spin')][1]:.4f} at p{100*F[('7M','spin')][0]:.4f}, "
           f"clustering {F['clust'][1]:.4f}")
-    print(f"fig-method.svg    {F['rows']} rows, {F['verdicted']} verdicted, {F['ref']} refuted, "
+    print(f"fig-method.svg    {F['rows']} rows, {F['verdicted']} with an outcome, {F['ref']} recording a refutation, "
           f"{F['recs']:,} records")
