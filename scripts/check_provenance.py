@@ -43,6 +43,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEX = ROOT / "docs" / "paper" / "main.tex"
+# The short paper is held to the same rule as the long one: every number in it
+# must trace to a results file or a declared derivation.
+MANUSCRIPTS = [TEX, ROOT / "docs" / "paper" / "short.tex"]
 BIB = ROOT / "docs" / "paper" / "refs.bib"
 EXPERIMENTS = ROOT / "docs" / "experiments.md"
 
@@ -326,7 +329,7 @@ def main() -> int:
             if full not in TEX.read_text(encoding="utf-8"):
                 broken.append(
                     f"{value}: declared as part of the identifier {full}, "
-                    f"which does not appear in main.tex")
+                    f"which does not appear in {TEX.name}")
             continue
         files = find_measured(value, corpus)
         if files:
@@ -378,7 +381,7 @@ def main() -> int:
         print("  UNSOURCED. These appear in the manuscript and in no results file,")
         print("  and are not declared as derived, cited or typesetting:")
         for value, lines in unsourced:
-            print(f"    {value}  main.tex line(s) {', '.join(map(str, lines))}")
+            print(f"    {value}  {TEX.name} line(s) {', '.join(map(str, lines))}")
 
 
     if broken:
@@ -393,5 +396,18 @@ def main() -> int:
     return 1 if bad else 0
 
 
+def run_all() -> int:
+    global TEX
+    rc = 0
+    for tex in MANUSCRIPTS:
+        if not tex.exists():
+            continue
+        TEX = tex
+        print(f"== {tex.name}")
+        rc |= main()
+        print()
+    return rc
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run_all())

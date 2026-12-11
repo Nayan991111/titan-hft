@@ -1,0 +1,321 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{booktabs}
+\graphicspath{{../figures/}}
+\begin{document}
+
+\title{When a Barrier Is Cheaper Than a Release Store:\\
+Inter-Core Message Passing on an Apple M4}
+
+\author{\IEEEauthorblockN{Nayan Pandit}
+\IEEEauthorblockA{Indian Institute of Technology Patna\\
+ORCID 0009-0001-2837-2987}}
+
+\maketitle
+
+\begin{abstract}
+Two cores that pass messages through a shared ring must order their memory
+operations. On a fanless Apple M4, when the cores share the counter on every message, that ordering is most of the cost. We
+compare two ways to publish a ring's position counter: a store-release, and a
+full barrier followed by a plain store. When both cores read each other's counter on every message, the store-release costs 2.5766 times as many cycles per message as the barrier. When each core keeps a private copy of the other's counter, the barrier costs 2.7008 times as many as the store-release. Each direction held in all 30
+independent runs of the program. The cost follows the store that publishes the counter, and the comparison changes sign again where the ring's slots first fill one 128-byte cache line. Every number comes from committed result files, and every tested prediction was committed before its data existed.
+\end{abstract}
+
+\section{The Question}
+
+A single-producer single-consumer ring is the simplest way for two cores to
+pass messages. The producer writes a message into a slot and then advances its
+position counter. The consumer reads that counter, takes the message, and
+advances its own counter. Each counter update must be ordered, or the other
+core can see the new position before the message itself.
+
+ARMv8 offers two common ways to order the producer's update. A store-release
+(\texttt{stlr}) orders all earlier memory operations before the store. A full
+barrier (\texttt{dmb ish}) followed by a plain store does the same job with a
+stronger fence. The release is usually expected to be cheaper, because it orders
+less. Liu et al.~\cite{liu2020barriers} have already reported cases where it is
+not, on particular platforms, and recommend measuring rather than assuming. What has been missing is a statement of the conditions under which the barrier wins. On one Apple M4 we find that the answer depends on how the two cores share the counter.
+
+This paper makes three contributions.
+\begin{itemize}
+\item A measured comparison of the two constructs on the M4, in cycles, in two
+sharing regimes, with a reversal of the ranking between them.
+\item A location for the cost: the store that publishes the cursor, and mostly time spent waiting on memory.
+\item A boundary: the comparison tracks the ring's memory footprint, and changes sign where the slots first fill one 128-byte cache line.
+\end{itemize}
+
+\section{The Experiment}
+
+\subsection{The ring}
+
+The ring has 1024 slots of eight bytes each. Each side has a \emph{cursor}: the
+producer's cursor counts messages written, and the consumer's cursor counts
+messages read. Each cursor sits on its own 128-byte \emph{cursor line}, the
+unit in which this processor moves data between cores. The slots live in a
+separate region and never share a line with a cursor.
+
+We run every ordering in two sharing regimes. In the \emph{contended} regime,
+each side reads the other's cursor on every message, so the cursor line moves
+between the cores constantly. In the \emph{resident} regime, each side keeps a
+private copy of the other's cursor. It rereads the shared cursor only when its
+copy says the ring is full or empty, so the line mostly stays in one core's
+cache.
+
+\subsection{The two ways to publish a cursor}
+
+Fig.~\ref{fig:code} shows one step of each side in the contended regime. We call each variant of the ring an \emph{arm}. The two arms we compare differ only in how a cursor is stored. In the
+\emph{acquire-release} arm the store is a store-release. In the
+\emph{fenced-store} arm it is \texttt{dmb ish} followed by a plain
+\texttt{str}. Both arms load the other side's cursor with an acquire load.
+
+\begin{figure}[t]
+\small
+\begin{verbatim}
+producer, one message:
+  h = load_acquire(consumer_cursor)
+  if tail - h == CAPACITY: wait, retry
+  slot[tail mod CAPACITY] = message
+  publish(producer_cursor, tail + 1)
+
+consumer, one message:
+  t = load_acquire(producer_cursor)
+  if head == t: wait, retry
+  message = slot[head mod CAPACITY]
+  publish(consumer_cursor, head + 1)
+
+publish in the acquire-release arm:
+  store_release(cursor, value)
+publish in the fenced-store arm:
+  dmb ish ; plain store(cursor, value)
+\end{verbatim}
+\caption{One step of each side in the contended regime. In the resident regime
+each \texttt{load\_acquire} of the other cursor is replaced by a read of a
+private copy, refreshed only when the ring looks full or empty.}
+\label{fig:code}
+\end{figure}
+
+We record the instructions the compiler actually emits rather than assuming
+them. The acquire-release arm compiles to \texttt{ldapur} with \texttt{stlr} on
+the producer path and \texttt{ldapr} with \texttt{stlur} on the consumer path.
+The fenced-store arm replaces each release store with \texttt{dmb ish} and a
+plain \texttt{str}. We also run three reference arms: a barrier on the load side
+only, barriers on both sides, and an unordered arm. The unordered arm is not a
+correct ring. It never passes its checksum (0 of 180 measured passes) and serves only as a cost floor: a lower bound with no ordering at all.
+
+\subsection{What we measure}
+
+The quantity is cycles per message on the consuming core, read from the
+processor's performance counters. A single counter read costs a median of 2557
+cycles, far more than one message. So each measurement runs ten million
+messages, reads the counters once before and once after, and divides. The
+counters count per thread, so every counter figure here describes the side
+named beside it.
+
+\subsection{Protocol}
+
+A \emph{launch} is one run of the measuring program from start to exit. An
+\emph{epoch} is one pass of ten million messages through each arm. Each launch
+runs three epochs, and in each epoch the arms run one after another, 50 ms
+apart, in an order rotated from epoch to epoch.
+
+An arm's figure for a launch is its median over that launch's three epochs. We
+compare two arms inside the same launch, never across launches. That cancels anything that varies between launches, such as the clock speed the core settles at or where the scheduler places the threads. The headline comparison uses 30 launches at ten million messages per epoch. The sweeps over ordering strength, waiting strategy, capacity and padding use 20 or 30 launches at two million messages per epoch. Each of their ratios is still formed inside one launch. Unless stated otherwise, the consumer waits in a spin loop that contains an \texttt{isb}.
+
+\subsection{How to read the statistics}
+
+We ask one question of each launch: which of the two arms was cheaper in it?
+If the two arms truly cost the same, each launch is a coin flip. The exact sign
+test gives the probability of a result at least as extreme as the one observed
+under that assumption. When all 30 launches agree, that probability is
+$1.86\times10^{-9}$, about two in a billion. We report the count of agreeing
+launches with every result, and we report the size of a difference separately
+from its direction.
+
+\section{Results}
+
+\subsection{The ranking reverses with sharing}
+\label{sec:headline}
+
+In the contended regime the acquire-release arm costs 2.5766 times as many cycles per message as the fenced-store arm. In the resident regime the fenced-store arm costs 2.7008 times as many as the acquire-release arm. Each direction holds in 30 of 30 launches. We take each arm's median over the 30 launches, then divide. These figures come from the registered 30-launch replication, \texttt{results/2026-11-21\_m4\_h77\_cycles.txt}.
+
+Fig.~\ref{fig:barrier} shows all five arms in both regimes from the earlier run that first showed the reversal, which the replication confirmed. Contended, the order is unordered 10.185, fenced
+store 85.269, fenced 94.336, fenced load 183.800 and acquire-release 218.880
+cycles per message. Resident, it is unordered 6.646, fenced load 8.021,
+acquire-release 8.053, fenced 20.567 and fenced store 22.120. The two compared arms swap rank. The label pad 128 in the figure refers to the cursor lines, not the slots.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-barrier.pdf}
+\caption{Cycles per message for the four correct rings and the cost floor, in
+the contended and resident regimes. Drawn from
+\texttt{results/2026-11-17\_m4\_barrier.txt}.}
+\label{fig:barrier}
+\end{figure}
+
+\subsection{The clock does not explain it}
+
+Cycles and nanoseconds can disagree if the clock speed differs between arms.
+Between the two compared arms the clock ratio is 1.0086 contended and 1.0611
+resident. In nanoseconds the two ratios are 2.5238 and 2.5174, lower than in cycles by 2.1 and 7.3 percent. The clock ratio accounts for only part of that gap. The reversal holds in time as well as in cycles.
+
+\subsection{The cost follows the publishing store}
+
+Two reference arms place a barrier on one side only. Compare the contended saving from fencing the store alone with the saving from fencing both sides. As the median of per-launch ratios, this store-side share is 1.0702. It exceeds 1 because adding the load-side barrier on top gives part of the saving back. It meets the 0.70 threshold fixed before the run in 30 of 30 launches. The load-side share is 0.2797 and meets it in 0 of 30.
+
+A third arm tests the load directly. Rust's sequentially consistent ordering
+loads with \texttt{ldar}, which is stronger than \texttt{ldapr}, and stores
+with the same instructions as the acquire-release arm. Contended, the three arms
+cost 204.493, 201.900 and 89.338 cycles per message for acquire-release,
+sequentially consistent and fenced store. At two million messages, strengthening the load makes no reliable difference. The ratio of the two arms is 0.9873, and the stronger arm is cheaper in only 16 of 30 launches, $p = 0.8555$. Changing the store cuts the cost to 0.4369 of the acquire-release arm's.
+
+\subsection{Where the time goes}
+
+Table~\ref{tab:wait} splits each arm's cycles into cycles spent waiting for
+memory after an L1 data cache miss and all other cycles. On the consuming core
+the acquire-release arm spends 139.0505 of its 217.755 cycles waiting. The
+fenced-store arm spends 32.5100 of 80.894. Measuring the producer instead moves the magnitudes but not the ranking of the five arms. The direction of the compared pair holds in 30 of 30 launches on each side.
+
+\begin{table}[t]
+\centering
+\caption{Contended cycles per message, total and waiting, measured on each
+thread. From \texttt{results/2026-11-21\_m4\_h78\_storeprobe.txt} and
+\texttt{results/2026-11-21\_m4\_h79\_prodside.txt}.}
+\label{tab:wait}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{consumer} & \multicolumn{2}{c}{producer} \\
+arm & total & waiting & total & waiting \\
+\midrule
+acquire-release & 217.755 & 139.0505 & 220.048 & 101.8133 \\
+fenced load & 185.786 & 113.4273 & 167.930 & 71.3838 \\
+fenced & 94.340 & 35.8644 & 99.159 & 24.3877 \\
+fenced store & 80.894 & 32.5100 & 87.364 & 22.0050 \\
+unordered & 10.186 & 5.2458 & 9.087 & 3.0079 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where the comparison changes again}
+
+Table~\ref{tab:cap} sweeps ring capacity in the contended regime. The faster arm changes three times. The acquire-release arm is faster at capacity 2 in 20 of 20 launches and slower at capacity 1024 in 20 of 20, each at $p = 1.91\times10^{-6}$.
+
+\begin{table}[t]
+\centering
+\caption{Contended cycles per message by ring capacity, two million messages per epoch, 20 launches. From \texttt{results/2026-11-22\_m4\_h84\_capfine.txt}.}
+\label{tab:cap}
+\begin{tabular}{rrrl}
+\toprule
+capacity & acquire-release & fenced store & faster \\
+\midrule
+2 & 153.838 & 165.898 & acquire-release \\
+4 & 91.997 & 86.072 & fenced store \\
+8 & 63.972 & 76.105 & acquire-release \\
+16 & 173.725 & 71.194 & fenced store \\
+1024 & 219.433 & 85.340 & fenced store \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The sharp step is between capacities 8 and 16. The acquire-release arm goes
+from 63.972 to 173.725 cycles, a factor of 2.716, while the fenced-store arm
+moves by a factor of 0.935. With eight-byte slots, 16 slots are exactly 128
+bytes, the first capacity at which the slots fill one cache line. Capacity also
+sets how far the producer can run ahead, so we separated the two. Padding each
+slot to 128 bytes keeps the slot count and the run-ahead but changes the
+footprint. The step then disappears. Padded, it is a factor of 1.0057 and exceeds the 2.0 fixed before the run in 0 of 20 launches. Unpadded, it is 2.0902 and exceeds 2.0 in 18 of 20, $p = 4.0\times10^{-4}$ by a sign test against a median of 2.0. The boundary tracks the footprint. Padding also changes how many lines each message touches, so we claim the footprint as the variable that predicts the step, not as its proven cause. We had registered the opposite prediction, and its failure is what
+located the cause.
+
+\subsection{A warning about run length}
+
+The headline uses ten million messages per epoch, and that choice matters.
+As Fig.~\ref{fig:ordering} shows, at 200,000 messages per epoch the contended acquire-release arm costs 21.930
+cycles per message and is the cheapest of three orderings by a factor of four.
+At ten million it costs 221.990, and the fenced arm, at 99.185, is cheapest by
+more than a factor of two. Part of the reason is the clock: the measuring core
+runs at 1.085\,GHz in the short run and 4.332\,GHz at five million messages. A
+benchmark that runs too briefly on this machine can recommend the opposite
+construct.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-ordering.pdf}
+\caption{The ranking of three orderings inverts between short and long runs of
+the same binary on the same machine. Drawn from
+\texttt{results/2026-11-16\_m4\_runlength.txt}.}
+\label{fig:ordering}
+\end{figure}
+
+\section{What Could Make This Wrong}
+
+\textbf{The way the consumer waits.} The ratio of the two arms is 0.4161 under a
+plain spin, 0.3849 with an \texttt{isb} in the spin loop, 0.3945 with a yield
+hint and 0.4532 with \texttt{wfe}. The headline does not depend on the waiting
+strategy.
+
+\textbf{The order in which arms run.} A registered test reversed the arm order in
+half of every launch. The reversal held in 30 of 30 launches both ways. The ratios were 2.4537 and 2.7425 reversed, against 2.5683 and 2.6907 in the original order, so any carry-over between arms is a few percent.
+
+\textbf{Whether the cost floor is fair.} The unordered arm emits 18 instructions
+against 19 on the consuming path and 20 against 23 on the producing path. The
+compiler removed the ordering and left the loop intact, so the floor measures
+ordering rather than work removed.
+
+\textbf{The mechanism.} We locate the cost but do not identify its cause.
+The counters cannot separate cause from consequence. Dirty-line writebacks per message track cycles per message almost perfectly ($r = 0.9966$ on the producer), which is what spinning on a remote cursor produces. Two counters that might have decided the question, retired store misses and retired memory-order violations, always read zero here, and we treat them as unmeasured.
+
+\section{Limits}
+
+Every measurement comes from one machine: a MacBook Air with an M4, ten cores,
+macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between two runs, and the affected result was replicated in full on the newer build. The part is fanless, so each results file records its power state. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, and pairing inside a launch reduces that risk without removing it. We do not report how often the resident regime refreshes its private copy. A study of one part can
+show that an effect exists there and bound its size. It cannot show how common
+the effect is. A run on a non-Apple ARMv8 core is planned and will be reported
+whatever its outcome.
+
+\section{How the Study Was Run}
+
+Each prediction was written as a row with its thresholds and committed to
+version control before the run that tested it. Every verdict, including every
+refutation, is recorded against the row that made the prediction. Eleven
+automated checks run on every change and refuse a manuscript whose numbers
+disagree with the result files. Errors found during the work are kept in a
+public defect register rather than silently corrected.
+
+\section{Related Work}
+
+Formal models such as those of Alglave et al.~\cite{alglave2014herding} and
+Pulte et al.~\cite{pulte2018simplifying} say which executions ARMv8 allows.
+Both arms compared here are allowed and correct, so the models settle
+correctness and leave cost open. Khayet and Morrison~\cite{khayet2026arm}
+measure the M1 and M4 in their configurable TSO mode and leave barrier costs to
+future work. Mytkowicz et al.~\cite{mytkowicz2009wrong} showed that an innocent
+setup choice can reverse a conclusion, and Emurian et
+al.~\cite{emurian2014pitfalls} traced one such choice to power-driven clock
+changes on laptops. The run-length result here is an instance of that hazard on
+a newer class of machine.
+
+\section{Conclusion}
+
+On an Apple M4, a barrier followed by a plain store is cheaper than a store-release when two cores share the cursor line on every message. It is more expensive when each core keeps the line to itself. The difference sits on the store side,
+is mostly time spent waiting on memory, and reverses again where the ring's
+slots fill one cache line. Any recommendation about memory ordering on this
+machine needs to say which sharing regime, footprint and run length it assumes.
+
+\section*{Artifact}
+
+The code, all result files, the prediction table, the defect register and the
+checks are at \url{https://github.com/Nayan991111/titan-hft}, archived as
+DOI 10.5281/zenodo.24490480. The archive carries 333741 committed records
+across 57 results files and a defect register of 92 entries.
+
+\section*{Acknowledgment}
+
+Generative AI tools assisted with code and text; scripts check every number
+against the result files, and the author takes full responsibility for the
+content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
