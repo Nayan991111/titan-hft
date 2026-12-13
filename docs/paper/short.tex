@@ -17,10 +17,10 @@ ORCID 0009-0001-2837-2987}}
 
 \begin{abstract}
 Two cores that pass messages through a shared ring must order their memory
-operations. On a fanless Apple M4, when the cores share the counter on every message, that ordering is most of the cost. We
+operations. On a fanless Apple M4 we
 compare two ways to publish a ring's position counter: a store-release, and a
 full barrier followed by a plain store. When both cores read each other's counter on every message, the store-release costs 2.5766 times as many cycles per message as the barrier. When each core keeps a private copy of the other's counter, the barrier costs 2.7008 times as many as the store-release. Each direction held in all 30
-independent runs of the program. Fencing only the store that publishes the counter reproduces the contended saving, and the comparison changes sign again between ring capacities of 8 and 16 slots. The reversal was first seen in an exploratory run and then confirmed by a replication registered before its data existed. Every number comes from committed result files.
+runs of the program. Fencing only the store that publishes the counter reproduces the contended saving, and the comparison changes sign again between ring capacities of 8 and 16 slots. The reversal was first seen in an exploratory run and then confirmed by a replication registered before its data existed. Every number comes from committed result files.
 \end{abstract}
 
 \section{The Question}
@@ -34,12 +34,12 @@ message. The consumer's must follow its slot read, or the producer can
 overwrite a slot that is still being read.
 
 ARMv8 offers two common ways to order these updates. A store-release
-(\texttt{stlr}) orders every earlier access before the store and nothing after
-it. A full barrier (\texttt{dmb ish}) followed by a plain store orders every
+(\texttt{stlr}) orders every earlier access before the store; of later accesses
+it orders only a later \texttt{ldar}. A full barrier (\texttt{dmb ish}) followed by a plain store orders every
 earlier access against every later one, loads included, so it orders more. The
 release is usually expected to be cheaper for that reason. Liu et
 al.~\cite{liu2020barriers} report platforms where it is not, and Arden et
-al.~\cite{arden2023riscv} met the same effect on an Apple M1 Pro. Neither states the condition under which the barrier wins. On one Apple M4 we find that it depends on how the two cores share the counter.
+al.~\cite{arden2023riscv} saw a related effect on an Apple M1 Pro, which they attributed to heavy data sharing between threads. We add a controlled reversal: on one Apple M4 the same binary changes sign between two sharing regimes, and substituting only the publishing store reproduces it.
 
 This paper makes three contributions.
 \begin{itemize}
@@ -63,7 +63,7 @@ each side reads the other's cursor on every message, so the cursor line moves
 between the cores constantly. In the \emph{resident} regime, each side keeps a
 private copy of the other's cursor. It rereads the shared cursor only when its
 copy says the ring is full or empty, so the line mostly stays in one core's
-cache. This is the cached-index design of MCRingBuffer~\cite{lee2009mcringbuffer}; the contended regime is a ring that does not cache.
+cache. This keeps the local index copies of MCRingBuffer~\cite{lee2009mcringbuffer} but publishes on every message, without its batching; the contended regime does not cache.
 
 \subsection{The two ways to publish a cursor}
 
@@ -227,7 +227,7 @@ moves by a factor of 0.935. With eight-byte slots, 16 slots are exactly 128
 bytes. The slot array's alignment was not logged, so whether 8 and 16 slots occupy one cache line or two is not known. Capacity also
 sets how far the producer can run ahead, so we separated the two. Padding each
 slot to 128 bytes keeps the slot count and the run-ahead but changes the
-footprint. The step then disappears. Padded, it is a factor of 1.0057 and exceeds the 2.0 fixed before the run in 0 of 20 launches. Unpadded, it is 2.0902 and exceeds 2.0 in 18 of 20, $p = 4.0\times10^{-4}$ by a sign test against a median of 2.0. The boundary tracks the footprint, not the slot count. Padding also changes how many lines each message touches, so the footprint predicts the step without being shown to cause it. We had registered the opposite prediction, and it failed.
+footprint. The step then disappears. Padded, it is a factor of 1.0057 and exceeds the 2.0 fixed before the run in 0 of 20 launches. Unpadded, it is 2.0902, slower in 18 of 20 launches ($p = 4.0\times10^{-4}$ by a sign test), and at or above 2.0 in 12 of 20. These two figures come from a separate registered run, \texttt{results/2026-11-27\_m4\_h85\_padsweep.txt}, whose capacity-8 cost is higher than Table~\ref{tab:cap}'s. The boundary tracks the footprint, not the slot count. Padding also changes how many lines each message touches, so the footprint predicts the step without being shown to cause it. We had registered the opposite prediction, and it failed.
 
 \subsection{A warning about run length}
 
@@ -269,7 +269,7 @@ open: the release store may hold back later work until the contended line is
 owned; the acquire load may pull the line from its writer earlier in the
 acquire-release arm; or the arms may let the producer run ahead by different
 amounts. Each has a separating experiment, planned for the next run.
-The counters cannot separate cause from consequence. Dirty-line writebacks per message track cycles per message almost perfectly ($r = 0.9966$ on the producer), which is what spinning on a remote cursor produces. Two counters that might have decided the question, retired store misses and retired memory-order violations, always read zero here, and we treat them as unmeasured.
+The counters cannot separate cause from consequence. Dirty-line writebacks per message rise with cycles per message, so a per-message rate cannot say which comes first. Two counters that might have decided the question, retired store misses and retired memory-order violations, always read zero here, and we treat them as unmeasured.
 
 \section{Limits}
 
@@ -315,7 +315,7 @@ machine needs to say which sharing regime, footprint and run length it assumes.
 The code, all result files, the prediction table, the defect register and the
 checks are at \url{https://github.com/Nayan991111/titan-hft}, archived as
 DOI 10.5281/zenodo.24490480. The archive carries 333741 committed records
-across 57 results files and a defect register of 93 entries.
+across 57 results files and a defect register of 94 entries.
 
 \section*{Acknowledgment}
 

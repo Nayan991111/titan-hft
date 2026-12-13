@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-13: ninety-three closed, none partly closed, none open. Ninety-three entries in all.**
+**Status at 2026-12-13: ninety-four closed, none partly closed, none open. Ninety-four entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3044,4 +3044,26 @@ machine, the herd7 model check already in litmus/ was not cited, and the paper
 omitted Arden et al., who met the same effect on an M1 Pro, and the cached-index
 design the resident regime reproduces. Each sentence now says only what the
 records show; the experiments the review asked for are planned, not claimed.
+
+## D94. The four-page paper misstated the unpadded capacity step, and D93's rewording introduced new errors.
+
+**CLOSED 2026-12-13** A second hostile review of the corrected four-page paper,
+checked here against the records, found that the paper said the unpadded step of
+2.0902 "exceeds 2.0 in 18 of 20" by "a sign test against a median of 2.0". The
+H85 record says the arm is slower in 18 of 20 launches, which is what the
+p of 0.000402 tests, and reaches 2.0 in 12 of 20. The sixteen-page paper states
+it correctly; the error entered when the short paper was written. The paper now
+states both counts and names the run, which differs from Table II's. The same
+review found that D93's rewording said a store-release orders nothing after it,
+although a later ldar is ordered after it and the paper's own SeqCst arm relies
+on that; that the novelty sentence said neither cited work states a condition,
+although Arden et al. attributed their effect to heavy data sharing, which is
+the contended regime; that the MCRingBuffer comparison omitted that this ring
+does not batch; that the abstract's claim that ordering is most of the cost
+rested on the unordered arm the body no longer treats as a bound; that the
+abstract still called the 30 runs independent; and that the writeback sentence
+gave a correlation without its points and named the wrong side of the transfer.
+Each sentence was corrected or removed. The figure text inside fig-barrier.pdf
+still says cost floor, performance cores and independent launches; that file is
+shared with the sixteen-page paper and is corrected with it.
 
