@@ -163,7 +163,12 @@ def main():
             dups = sorted(k for k, n in Counter(all_keys).items() if n > 1)
             bad.append(f"refs.bib defines {dups} more than once; bibtex keeps one "
                        f"entry and discards the other without saying which")
-        cited = {k.strip() for grp in re.findall(r"\\cite\{([^}]+)\}", tex)
+        # Every manuscript in docs/paper shares refs.bib, so an entry counts as
+        # cited if any of them cites it. Before the four-page paper existed this
+        # read main.tex alone. See D93.
+        cited = {k.strip()
+                 for texf in sorted((ROOT / "docs" / "paper").glob("*.tex"))
+                 for grp in re.findall(r"\\cite\{([^}]+)\}", texf.read_text(encoding="utf-8"))
                  for k in grp.split(",")}
         dangling = sorted(cited - keys)
         uncited = sorted(keys - cited)

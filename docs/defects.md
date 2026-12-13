@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-11: ninety-two closed, none partly closed, none open. Ninety-two entries in all.**
+**Status at 2026-12-13: ninety-three closed, none partly closed, none open. Ninety-three entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3018,3 +3018,30 @@ coefficient of variation hypothesis to run. Both entries record their full
 closure on 20 and 21 November. The sentence was written before those closures
 and never revisited. It now says that both were partly closed first and fully
 closed later. Found while updating the status line for D91.
+
+## D93. The four-page paper stated more than its data showed.
+
+**CLOSED 2026-12-13** A hostile review of docs/paper/short.tex, written as three
+reviewers of a four-page architecture letter, found sentences that claimed more
+than the records support. None changes a measured number; each was corrected in
+the text. The fenced-store arm was said to do "the same job with a stronger
+fence", but a full barrier also orders later loads, so the two arms order
+different things. Only the producer's ordering obligation was stated. The
+capacity step was tied to the slots first filling one cache line, but the slot
+array's alignment was never logged, so the line count at 8 and 16 slots is
+unknown, and the paragraph said a failed prediction had located the cause. The
+unordered arm was called a cost floor and a lower bound, but an incorrect ring
+does not do the same memory traffic. The nanosecond ratios were set against the
+cycle ratios as a clock check, but they come from the earlier run, not the
+replication. A store-side share above 1 was presented as a location for the
+cost without saying the two sides interact. The abstract said every tested
+prediction was committed before its data existed, which is true, while the
+reversal itself was found in an exploratory run. The waiting event was not
+named, the counts were not said to include kernel work, the producer's wait was
+not stated, the Rust constructs behind each arm were not named, the sign-test
+probability was presented without noting that launches run in sequence on one
+machine, the herd7 model check already in litmus/ was not cited, and the paper
+omitted Arden et al., who met the same effect on an M1 Pro, and the cached-index
+design the resident regime reproduces. Each sentence now says only what the
+records show; the experiments the review asked for are planned, not claimed.
+

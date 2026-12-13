@@ -27,6 +27,16 @@ N.~Liu, B.~Zang, and H.~Chen, ``No barrier in the road: A comprehensive study
   SIGPLAN Symposium on Principles and Practice of Parallel Programming
   (PPoPP)}.\hskip 1em plus 0.5em minus 0.4em\relax ACM, 2020, pp. 348-361.
 
+\bibitem{arden2023riscv}
+B.~Arden, Z.~Susskind, and B.~Sweeney, ``Adding explicit load-acquire and
+  store-release instructions to the {RISC-V} {ISA},'' arXiv:2302.03732, 2023.
+
+\bibitem{lee2009mcringbuffer}
+P.~P.~C. Lee, T.~Bu, and G.~Chandranmenon, ``A lock-free, cache-efficient
+  shared ring buffer for multi-core architectures,'' in \emph{Proceedings of
+  the 5th ACM/IEEE Symposium on Architectures for Networking and Communications
+  Systems (ANCS)}, 2009, pp. 78-79.
+
 \bibitem{alglave2014herding}
 J.~Alglave, L.~Maranget, and M.~Tautschnig, ``Herding cats: modelling,
   simulation, testing, and data mining for weak memory,'' \emph{ACM Trans.
