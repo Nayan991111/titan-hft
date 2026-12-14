@@ -323,8 +323,8 @@ def fig_headline():
     pl = h77_per_launch()
     rows = []
     for cached, name, note, slot in (
-            ("0", "Cursor line contended", "each side reads the other's cursor every message", 1),
-            ("1", "Cursor line resident in L1", "each side reads a private copy of it", 2)):
+            ("0", "Contended regime", "each side reads the other's cursor on every message", 1),
+            ("1", "Resident regime", "each side reads a private copy of the other's cursor", 2)):
         ar, fs = pl[("acqrel", cached)], pl[("fencedstore", cached)]
         ls = sorted(set(ar) & set(fs))
         if len(ls) != 30:
@@ -354,14 +354,14 @@ def fig_headline():
     o = []
     o.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
              f'viewBox="0 0 {W} {H}" role="img" aria-labelledby="ht hd">')
-    o.append('<title id="ht">One substitution, two opposite verdicts, decided by where one cache line lives</title>')
+    o.append('<title id="ht">One substitution, two opposite verdicts, between two sharing regimes</title>')
     o.append('<desc id="hd">' + esc("; ".join(
         f"{r[0]}: {r[8]}, {r[5]} of {r[6]} independent launches, sign test p = {r[7]:.3g}"
         for r in rows)) + '</desc>')
     o.append(f"<style>\n{STYLE}\n</style>")
     o.append(f'<rect class="bg" x="0" y="0" width="{W}" height="{H}"/>')
     o.append('<text class="t1" x="24" y="30" font-size="16" font-weight="500">'
-             'Replacing a store-release with dmb ish and a plain store: the verdict reverses with one cache line</text>')
+             'Barrier plus plain store against store-release: the verdict reverses with sharing</text>')
     o.append('<text class="t3" x="24" y="50" font-size="12">'
              'Each dot is one independent launch: fenced-store cost over store-release cost, '
              'median of 3 epochs of 10,000,000 messages, fanless Apple M4.</text>')

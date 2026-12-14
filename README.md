@@ -1,54 +1,255 @@
 <p align="center">
-  <img src="docs/figures/fig-headline.svg" alt="The paper's headline result, one dot per independent launch. Replacing a store-release with dmb ish and a plain store makes the fenced store 2.5766 times cheaper when the cursor line is contended and 2.7008 times dearer when it is resident in L1, 30 of 30 launches on each side, exact sign test p = 1.86e-09. Fanless Apple M4, 10,000,000 messages per epoch." width="100%">
+  <img src="docs/figures/fig-headline.svg" alt="The headline result, one dot per independent launch. Publishing a ring cursor with dmb ish and a plain store instead of a store-release makes the fenced store 2.5766 times cheaper per message when each core reads the other's cursor on every message, and 2.7008 times dearer when each core keeps a private copy of it, 30 of 30 launches each way, exact sign test p = 1.86e-09. Fanless Apple M4, 10,000,000 messages per epoch." width="100%">
+</p>
+
+<h1 align="center">Titan</h1>
+
+<p align="center">
+  <b>When a Barrier Is Cheaper Than a Release Store: Inter-Core Message Passing on an Apple M4</b><br>
+  A cycle-level measurement study in Rust. Predictions are committed before their data,<br>
+  and a script refuses the paper if a decimal number in it cannot be traced to a committed file.
 </p>
 
 <p align="center">
+  <a href="https://doi.org/10.5281/zenodo.25152124"><img src="https://img.shields.io/badge/paper-10.5281%2Fzenodo.25152124-1f6feb" alt="Paper DOI 10.5281/zenodo.25152124"></a>
+  <a href="https://doi.org/10.5281/zenodo.24490480"><img src="https://img.shields.io/badge/software-10.5281%2Fzenodo.24490480-1f6feb" alt="Software DOI 10.5281/zenodo.24490480"></a>
   <a href="https://github.com/Nayan991111/titan-hft/actions/workflows/ci.yml"><img src="https://github.com/Nayan991111/titan-hft/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/platform-Apple%20M4%20%7C%20macOS%20arm64-555" alt="Platform: Apple M4, macOS arm64">
-  <img src="https://img.shields.io/badge/language-Rust-b7410e" alt="Language: Rust">
-  <a href="docs/experiments.md"><img src="https://img.shields.io/badge/hypotheses-pre--registered-2a78d6" alt="Hypotheses pre-registered"></a>
+  <a href="docs/experiments.md"><img src="https://img.shields.io/badge/predictions-registered-2a78d6" alt="Registered predictions"></a>
+  <img src="https://img.shields.io/badge/Apple%20M4-macOS%20arm64-555" alt="Platform: Apple M4, macOS arm64">
+  <img src="https://img.shields.io/badge/Rust-1.92-b7410e" alt="Rust 1.92">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0ca30c" alt="License: MIT"></a>
-  <a href="https://doi.org/10.5281/zenodo.24490480"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24490480.svg" alt="DOI: 10.5281/zenodo.24490480"></a>
 </p>
 
-## The paper
+<p align="center">
+  <a href="#the-result">Result</a> &nbsp;·&nbsp;
+  <a href="#what-else-holds-and-where-it-stops">Limits</a> &nbsp;·&nbsp;
+  <a href="#reproduce-it">Reproduce</a> &nbsp;·&nbsp;
+  <a href="#check-the-paper-against-its-data">Checks</a> &nbsp;·&nbsp;
+  <a href="#papers">Papers</a> &nbsp;·&nbsp;
+  <a href="#cite">Cite</a> &nbsp;·&nbsp;
+  <a href="docs/experiments.md">Predictions</a> &nbsp;·&nbsp;
+  <a href="docs/defects.md">Defects</a>
+</p>
 
-**When a Full Barrier Beats a Store-Release, and When It Does Not: A
-Pre-Registered Measurement Study on a Fanless Apple M4, and Eight
-Pre-Registered Thresholds That Did Not Test Their Claims**
+## The result
 
-Two contributions. The first is measured: in a single-producer
-single-consumer ring on a fanless Apple M4, replacing a store-release with a
-`dmb ish` barrier and a plain store is 2.5766 times cheaper per message when
-the cursor line is contended and 2.7008 times more expensive once it is
-resident in L1. That a store-release can cost more than a stronger barrier has
-been reported before, for particular platforms and placements but with no rule
-for when. Three conditions that decide
-it are measured here.
+Two cores pass messages through a single-producer single-consumer ring. After
+each message a core advances its position counter, its *cursor*, and that
+store must be ordered after its slot access, or the other core can read a
+message before it is written or overwrite one before it is read. ARMv8 offers
+two common ways to order it. The two arms compared here differ only in how the
+cursor is published:
 
-The second is what the protocol itself revealed. Eight of the thresholds
+| arm | publishes its cursor with | in the Rust source |
+|---|---|---|
+| acquire-release | a store-release, `stlr` or `stlur` | a `Release` store |
+| fenced store | a full barrier then a plain store, `dmb ish` ; `str` | `fence(SeqCst)` then a `Relaxed` store |
+
+Both arms read the other core's cursor with an acquire load. The instructions
+are read from a committed disassembly of the compiled resident build, not
+assumed. The barrier orders more, so
+the release is usually expected to cost less. On a fanless Apple M4 which one
+costs less depends on how the cursor line is shared:
+
+| sharing regime | the cheaper arm | by | launches agreeing | exact sign test |
+|---|---|---|---|---|
+| **contended:** each core reads the other's cursor on every message | fenced store | **2.5766x** | 30 of 30 | p = 1.86e-9 |
+| **resident:** each core keeps a private copy of the other's cursor | acquire-release | **2.7008x** | 30 of 30 | p = 1.86e-9 |
+
+Cycles per message on the consuming core, from its performance counters. Each
+launch runs both arms for 3 epochs of 10,000,000 messages and is one paired
+comparison; the ratio divides each arm's median over the 30 launches. The
+thresholds were committed and pushed before the data existed. Launches run in
+sequence on one machine, so the p-value is read as a count of agreement, not a
+calibrated probability. Source:
+[`results/2026-11-21_m4_h77_cycles.txt`](results/2026-11-21_m4_h77_cycles.txt),
+lines `h77_inversion`, recomputed by
+[`scripts/h77_verdicts.py`](scripts/h77_verdicts.py).
+
+### What else holds, and where it stops
+
+* **Not the clock.** Between the two arms the core clock differs by a factor of
+  1.0086 contended and 1.0611 resident, pooled over all epochs. In nanoseconds,
+  from a counter-free run on the same OS build, the ratios are 2.5238 and
+  2.5174 ([`2026-11-20_m4_barrier_raw.txt`](results/2026-11-20_m4_barrier_raw.txt)).
+* **It is the store.** Fencing only the publishing store reproduces the
+  contended saving: its share of the saving from fencing both sides is 1.0702,
+  meeting the 0.70 bound fixed before the run in 30 of 30 launches. The load
+  side's share is 0.2797, meeting it in 0 of 30
+  ([`2026-11-17_m4_barrier.txt`](results/2026-11-17_m4_barrier.txt)).
+* **Not the acquire.** Contended, at 2,000,000 messages, strengthening the load from
+  `ldapr` to `ldar` gives a ratio of 0.9873, cheaper in only 16 of 30 launches
+  (p = 0.8555), while changing the store gives 0.4369
+  ([`2026-11-25_m4_h90_ordsweep.txt`](results/2026-11-25_m4_h90_ordsweep.txt)).
+* **It changes sign again at 2 slots.** In the contended regime the
+  store-release is faster with a 2-slot ring in 20 of 20 launches and slower at
+  16 and 1024 slots in 20 of 20; at 4 and 8 neither arm is reliably faster
+  ([`2026-11-22_m4_h84_capfine.txt`](results/2026-11-22_m4_h84_capfine.txt)).
+* **The step between 8 and 16 slots follows the bytes, not the slot count.**
+  Padding each slot to 128 bytes keeps the slot count and how far the producer
+  can run ahead, and the step nearly disappears: a factor of 1.0057, reaching
+  the 2.0 fixed before the run in 0 of 20 launches. Unpadded it is 2.0902,
+  slower in 18 of 20 (p = 4.0e-4). The registered prediction said the opposite
+  and failed ([`2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt)).
+* **Run length can reverse the advice.** At 200,000 messages per epoch the
+  contended store-release costs 21.930 cycles per message and is the cheapest
+  of three orderings; at 10,000,000 it costs 221.990 and the arm with barriers
+  on both sides, at 99.185, is the cheapest. The core ran at 1.085 GHz in the
+  short run and 4.315 GHz in the long one
+  ([`2026-11-16_m4_runlength.txt`](results/2026-11-16_m4_runlength.txt)).
+* **Both rings are correct.** Under the Arm model in herd7 both arms forbid a
+  stale message on the producer-to-consumer hand-off ([`litmus/`](litmus)); the
+  slot-reuse direction is not model-checked. The unordered reference arm never
+  passes its checksum, 0 of 180 measured passes, so it is a reference and not
+  a lower bound.
+* **The cause is not identified.** Three explanations remain open, each with
+  a separating experiment planned: the release store may hold back later work
+  until the contended line is owned; the acquire load may pull the line from
+  its writer earlier; or the arms may let the producer run ahead by different
+  amounts.
+* **One machine.** A MacBook Air M4, macOS 27.2 and 27.2.1, `rustc` 1.92.0.
+  A study of one part can show that an effect exists there and bound its size;
+  it cannot show how common it is. A run on a non-Apple ARMv8 core is planned
+  and will be reported whatever its outcome.
+
+## Reproduce it
+
+An Apple silicon Mac with Rust 1.92 or later. The counters need root. Quit
+`powermetrics`, Instruments and Docker first, and run on wall power.
+
+```sh
+git clone https://github.com/Nayan991111/titan-hft && cd titan-hft
+cargo build --release
+cargo test --release -- --test-threads=1      # 102 tests, including hostile input
+
+# One launch of the headline: five rings, contended and resident,
+# 3 epochs of 10,000,000 messages, cycles per message per arm.
+sudo ./target/release/titan-barrier 10000000 3 pmu
+
+# The protocol: 30 independent launches. Raw records go under artifacts/.
+scripts/reproduce_paper_artifacts.sh --full --pmu
+
+# Recompute the headline verdicts from the committed records.
+python3 -I scripts/h77_verdicts.py
+```
+
+One launch is one comparison, not the result. The result is the count over
+30 launches, and the launch, not the epoch, is the unit, because epochs inside
+one process share a code layout and an allocator state.
+
+## Check the paper against its data
+
+```sh
+for g in scripts/check_*.py; do python3 -I "$g" || break; done
+```
+
+Eleven checks refuse a manuscript that disagrees with its own files: a decimal
+number that no results file contains and that is not declared as derived or
+cited, a figure that a fresh regeneration from committed data would draw
+differently, a count in the text that the register it counts contradicts, an
+instruction named in the paper that a committed disassembly of the binary does
+not contain. Each
+was confirmed to fail on a deliberately broken input before it was trusted, and
+each names the entry in the register of 96 defects that motivated it. They run
+before every push; CI runs the build, the tests, the benches and the audit.
+[`docs/gates.md`](docs/gates.md) documents them for adoption without the rest
+of this project.
+
+## Papers
+
+**Four-page paper.** *When a Barrier Is Cheaper Than a Release Store: Inter-Core Message Passing on an Apple M4.*
+Preprint [doi:10.5281/zenodo.25152124](https://doi.org/10.5281/zenodo.25152124); source
+[`docs/paper/short.tex`](docs/paper/short.tex), with its bibliography prebuilt
+in `short.bbl`.
+
+**Sixteen-page manuscript.** *When a Full Barrier Beats a Store-Release, and When It Does Not: A Pre-Registered Measurement Study on a Fanless Apple M4, and Eight Pre-Registered Thresholds That Did Not Test Their Claims.*
+Source [`docs/paper/main.tex`](docs/paper/main.tex), built by
+`bash docs/paper/build.sh`. It reports the same measurements at length and
+adds a second contribution about method. Eight of the thresholds
 pre-registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
-fixes a threshold; it does not aim one.** The eight instances, the register of 95 defects they came from, and eleven automated checks that refuse a manuscript
-whose numbers or figures disagree with the files they come from are all here.
-The checks are documented in [docs/gates.md](docs/gates.md) so another project
-can adopt them without taking anything else from this one.
+fixes a threshold; it does not aim one.** It was written before the four-page
+paper and has not yet received that paper's text corrections (D93 to D95);
+where the two differ, the four-page paper is current.
 
-## Cite this
+## Cite
 
 ```bibtex
+@misc{pandit2026barrier,
+  author    = {Pandit, Nayan},
+  title     = {When a Barrier Is Cheaper Than a Release Store:
+               Inter-Core Message Passing on an Apple {M4}},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25152124}
+}
+
 @software{pandit2026titan,
   author  = {Pandit, Nayan},
-  title   = {Titan: cycle-level measurement of market-data handling
-             and inter-core hand-off on Apple M4},
+  title   = {Titan: cycle-level measurement of memory ordering and
+             inter-core message passing on Apple {M4}},
   year    = {2026},
-  version = {1.1.0},
+  version = {1.2.1},
   doi     = {10.5281/zenodo.24490480},
   url     = {https://github.com/Nayan991111/titan-hft}
 }
 ```
 
-## The arrival-schedule result: when messages arrive matters more than how they bunch
+The software DOI resolves to the latest release; each release also has its
+own. [`CITATION.cff`](CITATION.cff) drives GitHub's *Cite this repository*
+button.
+
+## How the study was run
+
+Each prediction is written as a row with its thresholds and its failure
+branch in [`docs/experiments.md`](docs/experiments.md), committed and pushed
+before the run that tests it. Every verdict, refutations included, is recorded
+against the row that made it. The reversal itself was found in an exploratory
+run; the replication reported above was registered before its data existed.
+Errors found in the work are kept in [`docs/defects.md`](docs/defects.md)
+rather than silently corrected.
+
+> **Two protocols live in this repository and the difference matters.** The
+> headline result, and every hypothesis from H56 onward, use the final
+> protocol: the independent process launch is the unit of observation, with a
+> paired sign test across launches; 30 launches for the headline and 20 for the
+> capacity, padding and run-length sweeps. Nineteen earlier rows in
+> [`docs/experiments.md`](docs/experiments.md) are tagged `PRELIMINARY
+> PROTOCOL:` because they predate that change and come from 3 to 10 epochs
+> inside a single process, some of them on battery. Those rows are kept rather
+> than deleted, are excluded from the manuscript, and should be read as
+> estimates with understated uncertainty. Each results file states its own launch count and power state: from 17
+> November the harness captures the power state at both ends of the run, and
+> earlier files carry only the author's note of it in their headers, where one
+> was made.
+
+<p align="center">
+  <img src="docs/figures/fig-method.svg" alt="Methodology flow. Register thresholds, arms and the failure branch; commit them before any data exists; measure capacity and read the rate off the envelope; run thirty independent launches of three epochs each taking the median within each launch; apply an exact two-sided paired sign test across launches. The verdict is supported, refuted, or untestable when the instrument excluded the run." width="100%">
+</p>
+
+| Concern | Approach |
+|---|---|
+| Timer resolution | `CNTFRQ_EL0` reports 1 GHz but the counter advances in 41 and 42 unit steps (24 MHz grain). It is used for spans only; costs come from PMU cycle counts over batches. |
+| PMU access | Apple's private `kperf` and `kperfdata` frameworks, loaded at run time; events resolved by name from the machine's own event database; counter reads serialised with `dmb ish; isb` and bracketing batches, never single events. Validated against a known dependency chain (within 0.04 to 0.46%). |
+| Thread placement | macOS has no hard affinity on Apple silicon (`THREAD_AFFINITY_POLICY` returns `KERN_NOT_SUPPORTED`). Threads are steered with QoS classes; involuntary context switches are counted per epoch. |
+| Memory | Hot data sits in page-aligned, pre-faulted, `mlock`ed 16 KiB pages. A counting global allocator checks that measured regions allocate nothing. |
+| Correctness of what is timed | Differential tests against a reference book after every message; mutation checks (removing backward-shift deletion, off-by-one in wrap-around or binary search, dropping empty levels) make the tests fail; the `full` and `direct` stages must emit identical orders or the run aborts. |
+| Bias control | Stage order rotates between epochs; hypotheses are committed before the runs; failed predictions stay in the log with their verdicts. |
+| Statistics | Every hypothesis from H56 onward is decided by an **exact two-sided sign test across independent launches**, which assumes only that launches are exchangeable and makes no distributional assumption about latency; the count of agreeing launches is reported with each result, so a reader can apply whatever correction they prefer. No family-wise correction is applied across the register, and a marginal row should be read as one test among many. The earlier `PRELIMINARY PROTOCOL:` rows, which compare epochs inside one process rather than launches, use per-epoch medians, bootstrap 95% CI, two-sided Mann-Whitney U (exact when there are no ties) and Cliff's delta ([`scripts/analyze.py`](scripts/analyze.py), standard library only). |
+
+<p align="center">
+  <img src="docs/figures/hypotheses.svg" alt="Grid of the pre-registered hypotheses with their status: supported, refuted or not supported, inconclusive, pending." width="100%">
+</p>
+
+## Also measured in this repository
+
+The ring was first built as the hand-off inside a market-data pipeline and
+measured on a public NASDAQ BX trading day. Those measurements, and a study of
+arrival schedules that grew out of them, are kept here with their own
+registered predictions and results files.
+
+<details>
+<summary><b>Arrival schedules: when messages arrive matters more than how they bunch</b></summary>
 
 <p align="center">
   <img src="docs/figures/fig-abstract.svg" alt="Graphical abstract. At one fixed mean rate, a random Poisson arrival schedule costs 3.44 times the per-message latency of a perfectly periodic one at the 98.12th percentile, with 30 of 30 independent launches agreeing. Clustering on top of that randomness costs 1.17 times at p99.9, with 26 of 30 agreeing. Capacity is measured first and the rate read off it. One Apple M4 performance core." width="100%">
@@ -102,7 +303,10 @@ at a 2,000,000-message epoch, seven million at a 10,000,000-message epoch. This
 is the same lesson the clock already taught, arriving somewhere it was not
 expected, and it is why no rate in this repository is chosen by hand any more.
 
----
+</details>
+
+<details>
+<summary><b>Every earlier result: the ring inside a market-data pipeline on a real NASDAQ BX day, and the ring studies that led to the result above</b></summary>
 
 **What does it cost, in CPU cycles, to receive a market-data message, update
 a full order book and decide on an order, on one Apple M4 core? And what does
@@ -118,21 +322,6 @@ nothing, and each hypothesis is committed to
 <p align="center">
   <img src="docs/figures/t2t-path.svg" alt="The measured trading path: ITCH feed, ingress ring, decode, L3 order book, signal, egress ring, gateway. Full path 135 cycles per message on a real NASDAQ BX day." width="100%">
 </p>
-
-> **Two protocols live in this repository and the difference matters.** The
-> results above, and every hypothesis from H56 onward, use the final
-> protocol: at least 30 independent process launches per configuration, with the launch as the unit of
-> observation and a paired sign test across launches. Nineteen earlier rows in
-> [`docs/experiments.md`](docs/experiments.md) are tagged `PRELIMINARY
-> PROTOCOL:` because they predate that change and come from 3 to 10 epochs
-> inside a single process, some of them on battery. Those rows are kept rather
-> than deleted, are excluded from the manuscript, and should be read as
-> estimates with understated uncertainty. Each results file states its own launch count and power state: from 17
-> November the harness captures the power state at both ends of the run, and
-> earlier files carry only the author's note of it in their headers, where one
-> was made.
-
-## Results so far
 
 Apple M4 (MacBook Air, Mac16,13), Rust 1.92, performance cores unless a row
 says otherwise. Cycles and nanoseconds are both reported, and neither is
@@ -159,7 +348,7 @@ every row below carries the clock measured in its own arm.
 | The same comparison on efficiency cores | reverses completely: `wfe` is 1.06x **more** expensive, `isb` cheaper in 30 of 30 launches | same |
 | `ldapr` (Acquire, RCpc) vs `ldar` (SeqCst, RCsc), streaming, consumer caching the producer's index | no measurable difference: 1.07x cycles per message over 30 independent launches (15.595 vs 14.580) | [`results/2026-11-15_m4_launch_protocol.txt`](results/2026-11-15_m4_launch_protocol.txt) |
 | RQ1, the answer: `ldapr` (Acquire, RCpc) against `ldar` (SeqCst, RCsc) in an SPSC ring, at a run length the feed implies | **no difference worth measuring**, at either caching setting: 0.997x uncached (221.07 vs 220.45 cycles) and 0.979x cached, over 30 launches of 10,000,000 messages with 3 epochs. The instruction census proves the two forms are in the binary; the cost does not distinguish them. The **6.79x this project previously published was a 200,000-message artifact**, measured on a core at 1.085 GHz rather than 4.33 | [`results/2026-11-16_m4_rq1.txt`](results/2026-11-16_m4_rq1.txt) |
-| Fenced (a plain load with `dmb ish` either side) against AcqRel | **flips sign with index caching; the paper's headline isolates which side of the pair causes it.** 2.45x more expensive cached (20.74 vs 8.47 cycles) and **0.45x, i.e. 2.23x cheaper, uncached** (98.9 vs 221.1). Two runs with different epoch counts agree to one part in a thousand. Adding two barriers per operation makes the uncached loop faster. The mechanism is **not established**, and the obvious explanation is ruled out: Fenced carries *more* L1D misses than AcqRel in every configuration and is faster anyway | same |
+| Fenced (a plain load with `dmb ish` either side) against AcqRel | **flips sign with index caching; the paper's headline isolates which side of the pair carries it.** 2.45x more expensive cached (20.74 vs 8.47 cycles) and **0.45x, i.e. 2.23x cheaper, uncached** (98.9 vs 221.1). Two runs with different epoch counts agree to one part in a thousand. Adding two barriers per operation makes the uncached loop faster. The mechanism is **not established**, and the obvious explanation is ruled out: Fenced carries *more* L1D misses than AcqRel in every configuration and is faster anyway | same |
 | The same two orderings, cross-core round trip instead of streaming | no difference either way: 0.955 to 1.041 across all eight configurations. The round trip costs 452 to 510 cycles of coherence transfer, which swamps the ordering instruction | [`results/2026-11-16_m4_crosscore.txt`](results/2026-11-16_m4_crosscore.txt) |
 | Apparent `ldar` advantage when the consumer misses cache | depends on code layout, so not a fixed cost of the ordering instructions: absent in the default layout (+0.8%, p = 0.33), 12% and 20% fewer cycles with 64 and 128-byte alignment of the same code (10 epochs each); mechanism open | [`results/2026-11-12_m4_ac.txt`](results/2026-11-12_m4_ac.txt) |
 | Padding also depends on run length, and two of three per-ordering answers reverse | sharing one 64-byte granule is cheaper uncached for **AcqRel** (26 of 30 launches, +36.9 cycles) and **SeqCst** (27 of 30, +35.8) and makes no difference for **Fenced** (14 of 30). At 200,000 messages the same comparison found the opposite for two of the three. With the index cached the separate granule wins instead, by 4 to 8 percent. `pad=64` carries *more* L1D misses than `pad=128` in every case and is faster uncached regardless | [`results/2026-11-16_m4_rq1.txt`](results/2026-11-16_m4_rq1.txt) |
@@ -203,7 +392,7 @@ every row below carries the clock measured in its own arm.
 | A/B feed lines and gap recovery over MoldUDP64, per delivered message above the floor | one line 7.5 cycles; a second lossless line 10.7 (1.43x, 1.67x on the synthetic feed); with 3% loss on each line, recovery through the other line and the re-request server costs no more, since lost packets never arrive. Delivery stayed exact in every epoch (one checksum across all conditions), 47 requests and 2,351 resent messages on the real feed | same |
 | One book consolidated across two exchanges (BX and PSX, 2019-07-30, 8,849 shared symbols, 59.2 million messages merged by timestamp) | keeping the consolidated top as messages arrive costs 23.5 cycles per message on top of the two venue books (15% of them); re-reading both venues for every instrument every 1,000 messages costs 110, a 4.7x difference that is 3.1x the instructions and 5.3x the L1D misses. Counting every displayed order the two venues locked 360 times and crossed 33 times inside continuous trading; counting only levels of at least 100 shares, 82 and 2, with the longest cross falling from 212.8 s to 0.110 ms. The apparent cross-venue arbitrage is almost entirely odd lots, which are not protected quotations. A view rebuilt every 1,000 messages missed both round-lot crossings; the incremental view, 5.3x cheaper per message, saw both | [`results/2026-11-14_m4_fix_cross.txt`](results/2026-11-14_m4_fix_cross.txt) |
 | The order book as a heap of orders, per message above decoding alone (real BX feed, 10 million messages, every structure at its best) | sorted price levels 94.9 cycles for the best price and 94.9 for the best price with its depth, the same operation; a binary heap of orders with an index 161.1 and 218.3, so 1.70x and 2.30x. Which deletion policy wins reverses with the feed: lazy against indexed is 1.53 on the real feed and 0.79 on the synthetic one, because an index costs per sift step and lazy deletion costs per stale pop (4,200,776 against 50,547) | [`results/2026-11-14_m4_heap_pruned.txt`](results/2026-11-14_m4_heap_pruned.txt) |
-| Which property of the ring governs the H84 sign change: slot count, bytes occupied, or producer run-ahead | **The bytes.** With a 128-byte padded slot the break is absent: 215.173 against 213.955 cycles, ratio **1.0057**, and 0 of 20 launches reach the registered bar of 2.0. With an 8-byte slot the same capacity step breaks: 82.764 to 172.992, ratio **2.0902**, 18 of 20 launches, p = 4.0e-04. Slot count and run-ahead double in both steps; only in the 8-byte case does the slot array go from half of one 128-byte line to all of it. L1D writebacks and refills saturate at 1.0 and 2.0 per message at that line and stay flat across a further factor of sixteen in footprint | [`results/2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt) |
+| Which property of the ring the H84 sign change tracks: slot count, bytes occupied, or producer run-ahead | **The bytes**, which predict the step without being shown to cause it, since padding also changes how many lines each message touches. With a 128-byte padded slot the break is absent: 215.173 against 213.955 cycles, ratio **1.0057**, and 0 of 20 launches reach the registered bar of 2.0. With an 8-byte slot the same capacity step breaks: 82.764 to 172.992, ratio **2.0902**, 18 of 20 launches, p = 4.0e-04. Slot count and run-ahead double in both steps; only in the 8-byte case does the slot array go from half of one 128-byte line to all of it. L1D writebacks and refills saturate at 1.0 and 2.0 per message at that line and stay flat across a further factor of sixteen in footprint | [`results/2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt) |
 | How long a real order rests, from its own timestamps (NASDAQ BX 2019-07-30, 4.4 million orders that ended inside the window) | of those that arrived at the best price, 2.71% are gone within 100 us, 9.94% within 1 ms, 20.66% within 10 ms and 53.88% within 1 s, with a mean of 21.6 s. Posting quotes for milliseconds describes a minority of real orders, not the norm | same |
 
 <p align="center">
@@ -230,7 +419,7 @@ The figures are drawn by [`scripts/figures.py`](scripts/figures.py) from the
 committed result files; no number in them is typed by hand. They follow the
 reader's light or dark theme.
 
-### What these numbers are not
+#### What these numbers are not
 
 * **Not wire-to-wire latency.** The trading path is timed on data already in
   memory. It excludes the network card, the network stack and the kernel,
@@ -247,26 +436,7 @@ reader's light or dark theme.
   exclude kernel instructions in a `getppid` test (1,110 instructions per
   call in both modes).
 
-## How the measurements are made
-
-<p align="center">
-  <img src="docs/figures/fig-method.svg" alt="Methodology flow. Register thresholds, arms and the failure branch; commit them before any data exists; measure capacity and read the rate off the envelope; run thirty independent launches of three epochs each taking the median within each launch; apply an exact two-sided paired sign test across launches. The verdict is supported, refuted, or untestable when the instrument excluded the run." width="100%">
-</p>
-
-
-| Concern | Approach |
-|---|---|
-| Timer resolution | `CNTFRQ_EL0` reports 1 GHz but the counter advances in 41 and 42 unit steps (24 MHz grain). It is used for spans only; costs come from PMU cycle counts over batches. |
-| PMU access | Apple's private `kperf` and `kperfdata` frameworks, loaded at run time; events resolved by name from the machine's own event database; counter reads serialised with `dmb ish; isb` and bracketing batches, never single events. Validated against a known dependency chain (within 0.04 to 0.46%). |
-| Thread placement | macOS has no hard affinity on Apple silicon (`THREAD_AFFINITY_POLICY` returns `KERN_NOT_SUPPORTED`). Threads are steered with QoS classes; involuntary context switches are counted per epoch. |
-| Memory | Hot data sits in page-aligned, pre-faulted, `mlock`ed 16 KiB pages. A counting global allocator checks that measured regions allocate nothing. |
-| Correctness of what is timed | Differential tests against a reference book after every message; mutation checks (removing backward-shift deletion, off-by-one in wrap-around or binary search, dropping empty levels) make the tests fail; the `full` and `direct` stages must emit identical orders or the run aborts. |
-| Bias control | Stage order rotates between epochs; hypotheses are committed before the runs; failed predictions stay in the log with their verdicts. |
-| Statistics | Every hypothesis from H56 onward is decided by an **exact two-sided sign test across independent launches**, which assumes only that launches are exchangeable and makes no distributional assumption about latency; the count of agreeing launches is reported with each result, so a reader can apply whatever correction they prefer. No family-wise correction is applied across the register, and a marginal row should be read as one test among many. The earlier `PRELIMINARY PROTOCOL:` rows, which compare epochs inside one process rather than launches, use per-epoch medians, bootstrap 95% CI, two-sided Mann-Whitney U (exact when there are no ties) and Cliff's delta ([`scripts/analyze.py`](scripts/analyze.py), standard library only). |
-
-<p align="center">
-  <img src="docs/figures/hypotheses.svg" alt="Grid of the pre-registered hypotheses with their status: supported, refuted or not supported, inconclusive, pending." width="100%">
-</p>
+</details>
 
 ## Components
 
@@ -280,7 +450,8 @@ reader's light or dark theme.
 | `titan-itch` binaries, continued | `titan-arrivals` (arrival-schedule generation and the interarrival statistics that predict tail cost), `titan-queue` (queue position and cancellation behaviour) and `titan-walk` (price-impact power law over a fixed population). |
 | `scripts/` | Data download, instruction census, statistics, figures, and eleven checks that refuse a manuscript disagreeing with its own data. |
 
-## Roadmap
+<details>
+<summary><b>Roadmap</b></summary>
 
 - [x] Platform layer: pinned memory, measured timer resolution, kperf PMU sessions, allocation accounting
 - [x] SPSC ring with ordering, padding, caching and wait-strategy ablations; cross-core ping-pong and streaming
@@ -323,14 +494,18 @@ reader's light or dark theme.
 - [x] Whether coherence traffic causes the inversion or follows from it, with duration controlled and the comparison swept over ring capacity (H82 to H84)
 - [x] Whether the barrier wins by suppressing the issue rate, where the unaccounted cycles go, and whether the frontend stall belongs to the ordering construct or to the `isb` in the wait loop (H86 to H89). It belongs to the wait loop, and one earlier exclusion was withdrawn
 - [x] Where the RCsc acquire sits between the RCpc acquire and the explicit barrier (H90). It sits with the weak end: strengthening the acquire does not raise the cost (the stronger arm's median is 1.3% lower, with no stable sign over 30 launches), while moving the ordering to the store side changes it by a factor of 2.29
-- [x] Final protocol: 30 independent launches per configuration on wall power, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
-- [x] Paper written: 16 pages, 31 verified references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
-- [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line, so H84's sign change is cache geometry and not capacity
+- [x] Final protocol: independent launches on wall power, 30 per configuration for the headline and 20 for the sweeps, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
+- [x] Paper written: 16 pages, 33 references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
+- [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line. The footprint predicts H84's sign change without being shown to cause it, because padding also changes how many lines each message touches
+- [x] Four-page paper, corrected through D96; preprint doi:10.5281/zenodo.25152124
 - [ ] Time constant of the keep-warm effect, with the period swept and its energy cost measured (H34 established the effect, not its time constant)
 - [ ] Scheduler study: core migrations and preemption tails without thread affinity, over long runs (H64 covers preemption under the protocol, not migration)
 - [ ] arXiv announcement, a peer-reviewed venue, then the gate suite to JOSS as software
 
-## Reproduce
+</details>
+
+<details>
+<summary><b>Every command</b></summary>
 
 Requires an Apple silicon Mac and Rust 1.92 or later. PMU runs need root;
 quit `powermetrics`, Instruments and Docker first.
@@ -379,10 +554,18 @@ python3 scripts/figures.py                    # redraw docs/figures from results
 scripts/census.sh --list                      # instructions emitted for each ring variant
 ```
 
+</details>
+
 ## Related work
 
 **Memory ordering on Arm and Apple silicon**
 
+* N. Liu, B. Zang, H. Chen. *No barrier in the road: a comprehensive study
+  and optimization of ARM barriers.* PPoPP 2020. doi:10.1145/3332466.3374535
+  (platforms where a store-release is not the cheaper construct)
+* B. Arden, Z. Susskind, B. Sweeney. *Adding explicit load-acquire and
+  store-release instructions to the RISC-V ISA.* arXiv:2302.03732 (a related
+  effect on an Apple M1 Pro, attributed to heavy data sharing)
 * Y. Khayet, A. Morrison. *Arm Weak Memory Consistency on Apple Silicon:
   What Is It Good For?* ASPLOS 2026. Apple M1 and M4, program run time;
   Titan adds inter-core, SPSC and PMU-level measurements.
@@ -403,6 +586,10 @@ scripts/census.sh --list                      # instructions emitted for each ri
 * L. Lamport. *Specifying concurrent program modules.* ACM TOPLAS 5(2),
   1983. doi:10.1145/69624.357207 (origin of the classic single-producer,
   single-consumer ring)
+* P. P. C. Lee, T. Bu, G. Chandranmenon. *A lock-free, cache-efficient
+  shared ring buffer for multi-core architectures.* ANCS 2009.
+  doi:10.1145/1882486.1882508 (MCRingBuffer; the resident regime keeps its
+  local index copies without its batching)
 * J. Giacomoni, T. Moseley, M. Vachharajani. *FastForward for efficient
   pipeline parallelism: a cache-optimized concurrent lock-free queue.*
   PPoPP 2008. doi:10.1145/1345206.1345215
@@ -422,6 +609,9 @@ scripts/census.sh --list                      # instructions emitted for each ri
   without doing anything obviously wrong!* ASPLOS 2009.
   doi:10.1145/1508244.1508275 (code and environment layout bias; the
   reason for H17)
+* L. Emurian, A. Raghavan, L. Shao, J. M. Rosen, M. Papaefthymiou, K. Pipe,
+  T. F. Wenisch, M. Martin. *Pitfalls of accurately benchmarking thermally
+  adaptive chips.* WDDD 2014 (why run length is part of the result here)
 * C. Curtsinger, E. D. Berger. *STABILIZER: statistically sound performance
   evaluation.* ASPLOS 2013. doi:10.1145/2451116.2451141
 * T. Hoefler, R. Belli. *Scientific benchmarking of parallel computing

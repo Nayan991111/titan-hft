@@ -177,7 +177,9 @@ def fig_barrier(rows) -> None:
             width=0.72,
         )
         for i, (a, v) in enumerate(zip(order, vals)):
-            ax.text(i, v * 1.07, f"{v:.1f}", ha="center", va="bottom", fontsize=6.5)
+            # Three significant figures, so 183.8 and 218.9 no longer collide
+            # over adjacent bars while 8.02 and 8.05 stay distinct. See D96.
+            ax.text(i, v * 1.07, f"{v:.3g}", ha="center", va="bottom", fontsize=6.5)
         ax.set_xticks(range(len(order)))
         ax.set_xticklabels([LABEL[a].split("\n")[0] for a in order], rotation=40, ha="right",
                            rotation_mode="anchor", fontsize=7)
@@ -251,30 +253,30 @@ def fig_runlength(sweep) -> None:
 
 def fig_ordering(ord_sweep) -> None:
     """RQ1: the ranking of the three orderings inverts with run length."""
-    fig, ax = plt.subplots(figsize=(COL, 2.15))
+    # 1.9 inches tall: with the note under the axes gone the figure prints at
+    # full size, and at 2.15 it pushed the four-page paper to five. See D96.
+    fig, ax = plt.subplots(figsize=(COL, 1.9))
     xs = [r[0] for r in ord_sweep]
     series = {
         "AcqRel (ldapr/stlr)": ([r[1] for r in ord_sweep], COLOR["acqrel"], "o"),
         "SeqCst (ldar/stlr)": ([r[2] for r in ord_sweep], "#aa3333", "s"),
-        "Fenced (dmb x2)": ([r[3] for r in ord_sweep], COLOR["fencedstore"], "^"),
+        "Fenced (dmb x2)": ([r[3] for r in ord_sweep], COLOR["fenced"], "^"),
     }
     for name, (ys, c, mk) in series.items():
         ax.plot(xs, ys, marker=mk, markersize=4.2, linewidth=1.3, color=c, label=name)
     ax.set_xscale("log")
     ax.set_xlabel("messages per epoch (log)")
     ax.set_ylabel("cycles per message")
-    ax.legend(frameon=False, loc="lower right")
-    a0, s0, f0 = ord_sweep[0][1], ord_sweep[0][2], ord_sweep[0][3]
-    a3, s3, f3 = ord_sweep[-1][1], ord_sweep[-1][2], ord_sweep[-1][3]
-    fig.text(
-        0.5, -0.17,
-        f"At 200,000 messages the three orderings rank AcqRel {a0:.1f} < Fenced {f0:.1f} < "
-        f"SeqCst {s0:.1f}.\nAt 10,000,000 they rank Fenced {f3:.1f} < SeqCst {s3:.1f} ~ "
-        f"AcqRel {a3:.1f}: the cheapest becomes the dearest.\n"
-        "Uncached, warm epoch, 128-byte padding. "
-        "Source: results/2026-11-16_m4_runlength.txt",
-        ha="center", fontsize=6.4, color="#444444",
-    )
+    # The axis starts at zero so the legend has a clear region under the
+    # Fenced line, right of where AcqRel crosses it. See D96.
+    ax.set_ylim(0, 240)
+    ax.legend(frameon=False, loc="lower right", fontsize=6.6, labelspacing=0.25,
+              borderaxespad=0.3, handlelength=1.6)
+    # No text is drawn under the axes. The note that stood here said the
+    # cheapest ordering at 200,000 messages becomes the dearest at ten million,
+    # which D78 withdrew from the prose because at ten million AcqRel and
+    # SeqCst tie; the figure kept saying it. Each caption carries the values.
+    # See D96.
     fig.tight_layout()
     fig.savefig(FIGS / "fig-ordering.pdf", bbox_inches="tight", backend="pdf",
                 metadata=PDF_METADATA)

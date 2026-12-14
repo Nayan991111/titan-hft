@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: "If you use this software or its measurements, please cite it as below."
 type: software
-title: "Titan: cycle-level measurement of market-data handling and inter-core hand-off on Apple M4"
+title: "Titan: cycle-level measurement of memory ordering and inter-core message passing on Apple M4"
 abstract: >-
   Measurement apparatus, pre-registered protocol and full result set for a
   cycle-level study of memory-ordering cost in a single-producer
   single-consumer ring on a fanless Apple M4. Includes the measurement
   harness, a user-space interface to the Apple performance monitoring unit,
   every raw run, a register of 95 pre-registered hypothesis rows with their
-  verdicts, a register of 95 logged defects in the author's own method, and
+  verdicts, a register of 96 logged defects in the author's own method, and
   eleven automated checks that refuse a manuscript whose numbers, thresholds
   or figures do not match the files they are drawn from. The checks are
   documented separately so they can be adopted without this project.
@@ -20,7 +20,7 @@ authors:
 doi: "10.5281/zenodo.24490480"
 repository-code: "https://github.com/Nayan991111/titan-hft"
 license: MIT
-version: 1.2.0
+version: 1.2.1
 date-released: 2026-12-14
 keywords:
   - performance measurement

@@ -5,8 +5,11 @@
 #
 #   --quick   small message counts and few epochs, a few minutes, for a
 #             reviewer who wants to see that everything builds and runs
-#   --full    the protocol the paper used: 30 independent launches on wall
-#             power, tens of minutes
+#   --full    30 independent launches on wall power, tens of minutes. The
+#             barrier cross, which carries the headline, runs at the paper's
+#             10,000,000 messages and 3 epochs. The other rings run at
+#             200,000 messages, which checks the harness but is not the run
+#             length of RQ1; see the run-length warning in the paper and D96
 #   --pmu     also read the hardware performance counters, which needs root
 #             on macOS and therefore asks for a password
 #
@@ -95,8 +98,8 @@ else
 fi
 
 case "$MODE" in
-  quick) PP_N=20000;  PP_E=2;  ST_N=100000;  ST_E=2;  LAUNCHES=3;  BOOK_LIMIT=200000 ;;
-  full)  PP_N=200000; PP_E=3;  ST_N=200000;  ST_E=3;  LAUNCHES=30; BOOK_LIMIT=0 ;;
+  quick) PP_N=20000;  PP_E=2;  ST_N=100000;  ST_E=2;  BD_N=100000;   BD_E=2; LAUNCHES=3;  BOOK_LIMIT=200000 ;;
+  full)  PP_N=200000; PP_E=3;  ST_N=200000;  ST_E=3;  BD_N=10000000; BD_E=3; LAUNCHES=30; BOOK_LIMIT=0 ;;
 esac
 
 F=data/20190730.BX_ITCH_50
@@ -126,11 +129,13 @@ for i in $(seq 1 "$LAUNCHES"); do
     ./target/release/titan-paths  "$PP_E" "$q" $PMU 2>&1 | sed "s/\$/ launch=$i/" >> "$RAW"
   done
   ./target/release/titan-stream "$ST_N" "$ST_E" $PMU 2>&1 | sed "s/^st /st launch=$i /" >> "$RAW"
-  # H69, the barrier-placement cross. It is the same ring at the same message
-  # count as titan-stream, so it belongs in the same loop: a separate loop
-  # would compare arms measured under a different set of launches, which is
-  # the one thing the independent-launch protocol exists to prevent.
-  ./target/release/titan-barrier "$ST_N" "$ST_E" $PMU 2>&1 | sed "s/^bd /bd launch=$i /" >> "$RAW"
+  # H69, the barrier-placement cross, which carries the paper's headline. It
+  # stays in the same loop so every arm is measured under the same launches.
+  # It ran at titan-stream's count, 200,000 messages, while the headline is
+  # measured at 10,000,000, and the paper itself shows the ranking changes
+  # with run length, so --full did not reproduce the result it is for. It now
+  # has its own count. D96.
+  ./target/release/titan-barrier "$BD_N" "$BD_E" $PMU 2>&1 | sed "s/^bd /bd launch=$i /" >> "$RAW"
   printf "%s " "$i"
 done
 echo

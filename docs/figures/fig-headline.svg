@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="980" height="490" viewBox="0 0 980 490" role="img" aria-labelledby="ht hd">
-<title id="ht">One substitution, two opposite verdicts, decided by where one cache line lives</title>
-<desc id="hd">Cursor line contended: fenced store 2.5766x cheaper, 30 of 30 independent launches, sign test p = 1.86e-09; Cursor line resident in L1: fenced store 2.7008x dearer, 30 of 30 independent launches, sign test p = 1.86e-09</desc>
+<title id="ht">One substitution, two opposite verdicts, between two sharing regimes</title>
+<desc id="hd">Contended regime: fenced store 2.5766x cheaper, 30 of 30 independent launches, sign test p = 1.86e-09; Resident regime: fenced store 2.7008x dearer, 30 of 30 independent launches, sign test p = 1.86e-09</desc>
 <style>
   .bg { fill: #fcfcfb; } .frame { fill: none; stroke: #e4e3df; }
   .t1 { fill: #0b0b0b; } .t2 { fill: #52514e; } .t3 { fill: #75746f; }
@@ -24,7 +24,7 @@
 }
 </style>
 <rect class="bg" x="0" y="0" width="980" height="490"/>
-<text class="t1" x="24" y="30" font-size="16" font-weight="500">Replacing a store-release with dmb ish and a plain store: the verdict reverses with one cache line</text>
+<text class="t1" x="24" y="30" font-size="16" font-weight="500">Barrier plus plain store against store-release: the verdict reverses with sharing</text>
 <text class="t3" x="24" y="50" font-size="12">Each dot is one independent launch: fenced-store cost over store-release cost, median of 3 epochs of 10,000,000 messages, fanless Apple M4.</text>
 <line class="grid" x1="236.0" y1="92" x2="236.0" y2="414"/>
 <text class="t3" x="236.0" y="432" font-size="11" text-anchor="middle">0.25x</text>
@@ -40,8 +40,8 @@
 <text class="t2" x="412.0" y="84" font-size="11" text-anchor="middle">barrier cheaper</text>
 <text class="t2" x="764.0" y="84" font-size="11" text-anchor="middle">barrier dearer</text>
 <text class="t2" x="588" y="452" font-size="12" text-anchor="middle">fenced-store cost / store-release cost, per launch (log scale)</text>
-<text class="t1" x="24" y="176" font-size="13" font-weight="500">Cursor line contended</text>
-<text class="t3" x="24" y="193" font-size="11">each side reads the other's cursor every message</text>
+<text class="t1" x="24" y="176" font-size="13" font-weight="500">Contended regime</text>
+<text class="t3" x="24" y="193" font-size="11">each side reads the other's cursor on every message</text>
 <circle class="f1" cx="332.2" cy="180.0" r="4.5" fill-opacity="0.85"/>
 <circle class="f1" cx="333.3" cy="189.6" r="4.5" fill-opacity="0.85"/>
 <circle class="f1" cx="334.7" cy="170.4" r="4.5" fill-opacity="0.85"/>
@@ -75,8 +75,8 @@
 <line class="ln l1" x1="347.7" y1="136" x2="347.7" y2="224"/>
 <text class="t1" x="416.7" y="178" font-size="13" font-weight="500" text-anchor="start">fenced store 2.5766x cheaper</text>
 <text class="t2" x="416.7" y="194" font-size="11" text-anchor="start">30 of 30 launches, p = 1.86e-09</text>
-<text class="t1" x="24" y="314" font-size="13" font-weight="500">Cursor line resident in L1</text>
-<text class="t3" x="24" y="331" font-size="11">each side reads a private copy of it</text>
+<text class="t1" x="24" y="314" font-size="13" font-weight="500">Resident regime</text>
+<text class="t3" x="24" y="331" font-size="11">each side reads a private copy of the other's cursor</text>
 <circle class="f2" cx="820.2" cy="318.0" r="4.5" fill-opacity="0.85"/>
 <circle class="f2" cx="824.6" cy="327.6" r="4.5" fill-opacity="0.85"/>
 <circle class="f2" cx="824.8" cy="308.4" r="4.5" fill-opacity="0.85"/>

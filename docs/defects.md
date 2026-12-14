@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-14: ninety-five closed, none partly closed, none open. Ninety-five entries in all.**
+**Status at 2026-12-14: ninety-six closed, none partly closed, none open. Ninety-six entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3103,3 +3103,33 @@ are named contended and resident as in the prose, and the run, its sizes and its
 the caption. The sixteen-page paper's caption still calls the unordered arm a cost floor; that
 paper is aligned with the four-page one separately.
 
+## D96. A figure kept a claim the prose had withdrawn, and the reproduction script did not reproduce the headline.
+
+**CLOSED 2026-12-14** A last read of the four-page paper before its preprint
+deposit, against 9aabc87, found the prose and every number correct and four
+things outside the prose wrong. Text drawn under Fig. 3 said the cheapest
+ordering at 200,000 messages becomes the dearest at ten million. D78 removed
+that sentence from the prose, because at ten million AcqRel and SeqCst cost
+221.990 and 221.250 cycles and the paper finds no reliable difference between
+them, but the figure was not revisited. The note was also wider than the axes, so
+it widened the figure to 354.7 points and a 252-point column printed all of
+Fig. 3 at 71 percent of its drawn size, the note at about 4.5 points. The note
+is removed and the figure is 245.5 points wide, so it prints at full size;
+drawn 1.9 inches tall with its axis starting at zero, its legend sits in an
+empty region below the Fenced line and the four-page paper stays at four
+pages. The sixteen-page caption and the four-page Section III-F state the
+values. The
+value labels over the two tallest contended bars of Fig. 2, 183.8 and 218.9,
+ran into each other; labels are now three significant figures, which keeps
+8.02 and 8.05 apart. docs/paper.md still described the same figure with the
+withdrawn word and is corrected. The README's headline figure named the
+resident regime "resident in L1" and said the verdict is decided by where one
+cache line lives; no counter here measures where the line resides, and the
+paper does not identify the mechanism, so the figure now uses the paper's
+names, contended regime and resident regime. Separately,
+scripts/reproduce_paper_artifacts.sh --full described itself as the protocol
+the paper used and ran titan-barrier at 200,000 messages, the run length at
+which the paper shows the ranking changes, so a reader who used it to check
+the headline would have measured a different comparison. The barrier cross now
+runs at 10,000,000 messages and 3 epochs in --full mode, and the script says
+which of its rings do not run at the paper's length. No data changed.
