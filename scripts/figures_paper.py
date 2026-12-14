@@ -159,10 +159,12 @@ def parse_sweep(header_cols: list[str]) -> list[tuple[int, float, float, float]]
 
 def fig_barrier(rows) -> None:
     """The lead result: five correct rings, and the order reverses with caching."""
-    fig, axes = plt.subplots(1, 2, figsize=(COL * 2, 2.35), sharey=True)
+    # Drawn at one column's width so the text prints at its stated size; the
+    # earlier double-width figure was shrunk by half in the paper. See D95.
+    fig, axes = plt.subplots(1, 2, figsize=(COL, 2.1), sharey=True)
     for ax, cfg, title in (
-        (axes[0], "uncached", "Cursor line contended"),
-        (axes[1], "cached", "Cursor line in L1"),
+        (axes[0], "uncached", "Contended"),
+        (axes[1], "cached", "Resident"),
     ):
         order = sorted(ARMS, key=lambda a: rows[(a, cfg)]["cycles"])
         vals = [rows[(a, cfg)]["cycles"] for a in order]
@@ -175,24 +177,16 @@ def fig_barrier(rows) -> None:
             width=0.72,
         )
         for i, (a, v) in enumerate(zip(order, vals)):
-            ax.text(i, v * 1.07, f"{v:.1f}", ha="center", va="bottom", fontsize=7)
+            ax.text(i, v * 1.07, f"{v:.1f}", ha="center", va="bottom", fontsize=6.5)
         ax.set_xticks(range(len(order)))
-        ax.set_xticklabels([LABEL[a].split("\n")[0] for a in order], rotation=28, ha="right")
+        ax.set_xticklabels([LABEL[a].split("\n")[0] for a in order], rotation=40, ha="right",
+                           rotation_mode="anchor", fontsize=7)
         ax.set_yscale("log")
         ax.set_title(title)
         ax.set_ylim(4, 500)
-    axes[0].set_ylabel("cycles per message (log)")
-    fig.text(
-        0.5,
-        -0.10,
-        "Apple M4 performance cores, pad=128, 10M messages, 30 independent launches, "
-        "median of per-launch medians.\nEvery bar is a correct SPSC ring except Unordered, "
-        "which is a cost floor and lost data in 180 of 180 epochs.\n"
-        "Source: results/2026-11-17_m4_barrier.txt",
-        ha="center",
-        fontsize=6.4,
-        color="#444444",
-    )
+    axes[0].set_ylabel("cycles per message (log scale)")
+    # The run, its sizes and its source are stated in each paper's caption, so
+    # no text is drawn under the panels. See D95.
     fig.tight_layout()
     fig.savefig(FIGS / "fig-barrier.pdf", bbox_inches="tight", backend="pdf",
                 metadata=PDF_METADATA)

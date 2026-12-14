@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-13: ninety-four closed, none partly closed, none open. Ninety-four entries in all.**
+**Status at 2026-12-14: ninety-five closed, none partly closed, none open. Ninety-five entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3066,4 +3066,40 @@ gave a correlation without its points and named the wrong side of the transfer.
 Each sentence was corrected or removed. The figure text inside fig-barrier.pdf
 still says cost floor, performance cores and independent launches; that file is
 shared with the sixteen-page paper and is corrected with it.
+
+## D95. The four-page paper described its data, code and archive wrongly in eleven places, and the DOI it cited held none of its files.
+
+**CLOSED 2026-12-14** A pre-publication audit of the four-page paper against
+6576a4b found every recomputable number correct and eleven sentences wrong.
+The cited DOI resolved to v1.1.0, which predates short.tex, litmus/ and the H91
+file; the paper now names release v1.2.0. It said the slot array's alignment
+was not logged, although ring.rs places the slots at the start of a
+PinnedRegion, which mem.rs maps with mmap and so aligns to a page. It said each
+sweep ratio is formed inside one launch, although each divides medians pooled
+over all epochs of all launches; only the win counts are per launch. It said
+every results file records its power state, although the run-length and H85
+files do not. It called the Fig. 2 run exploratory, although H69 was
+registered. It said the nanosecond ratios were recomputed from the earlier
+run's records; they come from 2026-11-20_m4_barrier_raw.txt, which the H77
+verdict script reads for them, so the H77 file's note that every derived line
+was recomputed from that file is wrong for ns_ratio and gap_pct. That note is
+recorded here and the committed file is not edited. The Fig. 3 caption said the
+ranking inverts, where it changes. It said eleven checks run on every change,
+although CI runs only cargo and the checks are run by hand. It said the faster
+arm changes three times and again between 8 and 16 slots; per launch the
+acquire-release arm is faster at capacity 2 and slower at 16 and 1024 in 20 of
+20 launches each, and at 4 and 8 it is faster in 6 and 13 of 20, so neither arm
+is reliably faster there. The instruction census covers the resident build
+only, and the paper now says so. The protocol paragraph did not describe the
+run-length run (two epochs, second epoch only, aggregates only) or H91 (six
+epochs). The run-length file's header says AC power was confirmed by pmset
+while its POWER field says not recorded; the paper relies on the field. Each
+sentence was corrected and no data changed.
+Figure 2 was also redrawn. It had been drawn at twice a column's width and shrunk by half in both
+papers, so its text printed at about half its stated size, and text drawn under its panels said
+performance cores, cost floor and 30 independent launches, which D93 and D94 had already removed
+from the prose. It is now drawn at one column's width with no text under the panels, its panels
+are named contended and resident as in the prose, and the run, its sizes and its source moved to
+the caption. The sixteen-page paper's caption still calls the unordered arm a cost floor; that
+paper is aligned with the four-page one separately.
 
