@@ -8,7 +8,13 @@ epochs, and a ratio between two arms is the ratio of the medians of those
 figures across launches. The sign test pairs the arms within a launch. Shares
 are medians of per-launch ratios, as the manuscript defines them.
 
-    python3 -I scripts/h92_verdicts.py [path]
+    python3 -I scripts/h92_verdicts.py [path] [--emit]
+
+--emit appends the same values as machine-readable h92_ lines to the file.
+The registered run printed its verdicts as prose only, and the record-lines
+gate requires every results file to carry its hypothesis's derived keys, so
+the keys were appended in the commit after the data, computed from the
+unchanged records. D98.
 
 With no path it reads the one results file named *_m4_h92_longepoch.txt.
 Given a path it reads that file instead, which is how it was checked against
@@ -56,8 +62,11 @@ def sign_p(k, n):
 
 
 def main():
-    if len(sys.argv) > 1:
-        path = Path(sys.argv[1])
+    args = [a for a in sys.argv[1:] if a != "--emit"]
+    emit = "--emit" in sys.argv[1:]
+    E = []
+    if args:
+        path = Path(args[0])
     else:
         found = sorted((ROOT / "results").glob("*_m4_h92_longepoch.txt"))
         if len(found) != 1:
@@ -106,6 +115,8 @@ def main():
             print(f"  {name:9s} {o:12s} {min(xs):9.1f} {med(xs):9.1f} {max(xs):9.1f}")
     compared_short = sum(1 for c, _ in STATES for o in ("acqrel", "fencedstore")
                          for x in ms[(c, o)] if x < MIN_MS)
+    E.append(f"h92_epochs min_ms={min(float(x) for c, _ in STATES for o in ARMS for x in ms[(c, o)]):.3f} "
+             f"below_200ms={short} compared_below_200ms={compared_short} n={len(recs)}")
     v["b"] = (short == 0,
               f"epochs below {MIN_MS:.0f} ms: {short} of {len(recs)}, of which "
               f"{compared_short} in the compared arms")
@@ -123,6 +134,8 @@ def main():
 
     # (c) the deciding test, resident
     r1, w1, p1, rn1, wn1 = pair("1", "fencedstore", "acqrel")
+    E.append(f"h92_ratio state=resident dearer=fencedstore cheaper=acqrel ratio={r1:.4f} "
+             f"wins={w1} n={n} p={p1:.3g} ns_ratio={rn1:.4f} ns_wins={wn1}")
     if not v["b"][0]:
         out = ("NOT A TEST OF LONG EPOCHS: (b) failed, so this run cannot say whether the "
                "resident result holds when every epoch lasts at least 200 ms")
@@ -140,6 +153,8 @@ def main():
 
     # (d) contended replication
     r0, w0, p0, rn0, wn0 = pair("0", "acqrel", "fencedstore")
+    E.append(f"h92_ratio state=contended dearer=acqrel cheaper=fencedstore ratio={r0:.4f} "
+             f"wins={w0} n={n} p={p0:.3g} ns_ratio={rn0:.4f} ns_wins={wn0}")
     v["d"] = (r0 >= RATIO and w0 >= SIGN,
               f"contended acqrel over fencedstore {r0:.4f} (threshold {RATIO}), dearer in {w0} of {n} "
               f"(threshold {SIGN}), p={p0:.3g}; in nanoseconds {rn0:.4f}, {wn0} of {n}")
@@ -152,6 +167,8 @@ def main():
         lo, hi = min(g.values()), max(g.values())
         worst = max(worst, hi / lo)
         pr = max(g["acqrel"], g["fencedstore"]) / min(g["acqrel"], g["fencedstore"])
+        E.append(f"h92_freq state={name} spread={hi / lo:.4f} compared_pair={pr:.4f} "
+                 + " ".join(f"{o}_ghz={g[o]:.3f}" for o in ARMS if o in g))
         print(f"  {name:9s} " + "  ".join(f"{o} {g[o]:.3f}" for o in ARMS if o in g)
               + f"   five-arm spread {hi / lo:.4f}, compared pair {pr:.4f}")
     v["e"] = (worst <= SPREAD, f"worst five-arm frequency spread {worst:.4f} (H77's threshold {SPREAD}); "
@@ -164,15 +181,32 @@ def main():
         d = m["acqrel"] - m["fenced"]
         S.append((m["acqrel"] - m["fencedstore"]) / d)
         Lo.append((m["acqrel"] - m["fencedload"]) / d)
+    E.append(f"h92_share side=store share={med(S):.4f} at_or_above_0.70={sum(1 for x in S if x >= SHARE)} n={n}")
+    E.append(f"h92_share side=load share={med(Lo):.4f} at_or_above_0.70={sum(1 for x in Lo if x >= SHARE)} n={n}")
     v["f"] = (True, f"contended store-side share {med(S):.4f}, at or above {SHARE} in "
               f"{sum(1 for s in S if s >= SHARE)} of {n}; load-side share {med(Lo):.4f}, at or "
               f"above {SHARE} in {sum(1 for s in Lo if s >= SHARE)} of {n}; reported, not decisive")
 
+    for c, name in STATES:
+        for o in ARMS:
+            E.append(f"h92_arm state={name} arm={o} "
+                     f"msg_cycles={med([med(cyc[(L, c, o)]) for L in launches]):.3f}")
     print("\nREGISTERED VERDICTS")
     for k in "abcdef":
         ok, text = v[k]
         tag = "REPORTED " if k in "ef" else ("SUPPORTED" if ok else "REFUTED  ")
         print(f"  ({k}) {tag}  {text}")
+    if emit:
+        text = path.read_text(encoding="utf-8")
+        if "\nh92_ratio " in text:
+            print("derived keys already present; nothing appended")
+            return 1
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write("\nDERIVED KEYS, appended on 2026-12-15 by scripts/h92_verdicts.py --emit in the\n"
+                     "commit after the data, from the unchanged records above. The registered run\n"
+                     "printed its verdicts as prose only; these lines carry the same values. D98.\n\n")
+            fh.write("\n".join(E) + "\n")
+        print(f"appended {len(E)} derived key lines to {path.name}")
     return 0
 
 

@@ -45,9 +45,9 @@ pub struct FencedStore;
 /// producer writes a slot and then publishes the index; with relaxed accesses
 /// on both sides nothing stops the consumer from observing the published index
 /// before the slot write that it guards, and reading a stale slot. It exists
-/// only as a cost floor, so the other four policies can be reported as a
-/// fraction of the total ordering cost in the loop rather than only against
-/// each other.
+/// only as a reference without ordering instructions. It is not a lower bound
+/// on the cost of the same work: it never passes its checksum, so it does not
+/// do the same work, and register entry E2 found it slower than acqrel on x86.
 ///
 /// The harness that runs this policy reports a correctness flag per arm
 /// instead of asserting, so that a reordering observed here records itself as

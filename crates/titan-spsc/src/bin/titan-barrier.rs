@@ -8,7 +8,7 @@
 //!   fencedload   ldr + dmb ish    stlr
 //!   fencedstore  ldapr            dmb ish + str
 //!   fenced       ldr + dmb ish    dmb ish + str
-//!   unordered    ldr              str          (cost floor, not a correct ring)
+//!   unordered    ldr              str          (reference only, not a correct ring, not a floor)
 //!
 //! Each arm runs both cached and uncached at pad=128 on performance cores, the
 //! configuration in which the inversion was measured at 0.4475 uncached and
@@ -427,7 +427,7 @@ fn main() {
         None
     };
 
-    // Index 9 is `unordered`, the cost floor, which is permitted to lose
+    // Index 9 is `unordered`, the reference without ordering, which is permitted to lose
     // ordering. Every other arm is a correct SPSC ring and a failed sum there
     // fails the process. The pairing is held in one place so the two lists
     // cannot drift apart.

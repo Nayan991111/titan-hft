@@ -1,20 +1,30 @@
 # Litmus tests for the cursor orderings
 
-Eight AArch64 litmus tests for herdtools7 (`herd7` and `litmus7`, version 7.58).
-Two of them use the ordering instructions of the producer to consumer hand-off
-in the two arms the barrier study compares: the producer publishes its cursor
-and the consumer reads it. The other six are the classic shapes, kept as
-controls.
+Eleven AArch64 litmus tests for herdtools7 (`herd7` and `litmus7`, version 7.58).
+Four of them use the ordering instructions of the two arms the barrier study
+compares, one test per arm in each direction. The producer to consumer
+hand-off: the producer writes a slot and publishes its cursor, and the
+consumer reads the cursor and then the slot. Slot reuse: the consumer reads a
+slot and publishes its cursor, and the producer reads that cursor and then
+overwrites the slot. A fifth drops the producer's acquire as a control. The
+other six are the classic shapes, kept as controls.
 
-The instruction census in the paper records `stlr` and `ldapr` on this hand-off
-for the acqrel arm. The consumer to producer direction uses the unscaled forms
-`stlur` and `ldapur`, which order memory in the same way; they are not tested
-separately here.
+The instruction census in the paper records `stlr` and `ldapr` on the
+hand-off for the acqrel arm. The slot-reuse direction uses the unscaled forms
+`stlur` and `ldapur`, which order memory in the same way, so its tests use
+`STLR` and `LDAPR`.
 
 | Test | Writer | Reader | Ring arm |
 |---|---|---|---|
 | `MP+rel+acqpc` | `str`, `stlr` | `ldapr`, `ldr` | acqrel |
 | `MP+dmb.ish+acqpc` | `str`, `dmb ish`, `str` | `ldapr`, `ldr` | fencedstore |
+| `LB+rel+acqpc` | consumer `ldr`, `stlr` | producer `ldapr`, `str` | acqrel, slot reuse |
+| `LB+dmb.ish+acqpc` | consumer `ldr`, `dmb ish`, `str` | producer `ldapr`, `str` | fencedstore, slot reuse |
+| `LB+rel+po` | consumer `ldr`, `stlr` | producer `ldr`, `str` | control: no acquire |
+
+In the slot-reuse tests P0 is the consumer and P1 the producer. The condition
+is the consumer reading the producer's new message in a slot it had already
+released while the producer saw that slot freed.
 
 What the Arm model (`herd7` 7.58) says about each final condition:
 
@@ -28,8 +38,13 @@ What the Arm model (`herd7` 7.58) says about each final condition:
 | `SB` | allowed |
 | `SB+dmb.ish+dmb.ish` | forbidden |
 | `LB` | allowed |
+| `LB+rel+acqpc` | forbidden |
+| `LB+dmb.ish+acqpc` | forbidden |
+| `LB+rel+po` | allowed |
 
-No result from these tests is cited in the paper.
+Every verdict above was produced by `herd7` 7.58 on 2026-12-15 on the M4:
+`Never` for each forbidden test and `Sometimes` for each allowed one. The
+four-page paper cites the four ring tests.
 
 ## Running them on macOS
 

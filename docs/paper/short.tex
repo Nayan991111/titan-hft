@@ -24,7 +24,7 @@ Two cores that pass messages through a shared ring must order their memory
 operations. On a fanless Apple M4 we
 compare two ways to publish a ring's position counter: a store-release, and a
 full barrier followed by a plain store. When both cores read each other's counter on every message, the store-release costs 2.5766 times as many cycles per message as the barrier. When each core keeps a private copy of the other's counter, the barrier costs 2.7008 times as many as the store-release. Each direction held in all 30
-runs of the program. Fencing only the store that publishes the counter reproduces the contended saving, and with a 2-slot ring the contended comparison changes sign again. The reversal was first seen in an exploratory run and then confirmed by a replication registered before its data existed. Every number comes from committed result files.
+runs of the program, and again in 30 of 30, at 2.5048 and 2.6665, when every timed pass lasted at least 200 ms. Fencing only the store that publishes the counter reproduces the contended saving, and with a 2-slot ring the contended comparison changes sign again. The reversal was first seen in an exploratory run and then confirmed by two replications registered before their data existed.
 \end{abstract}
 
 \section{The Question}
@@ -43,15 +43,9 @@ it orders only a later \texttt{ldar}. A full barrier (\texttt{dmb ish}) followed
 earlier access against every later one, loads included, so it orders more. The
 release is usually expected to be cheaper for that reason. Liu et
 al.~\cite{liu2020barriers} report platforms where it is not, and Arden et
-al.~\cite{arden2023riscv} saw a related effect on an Apple M1 Pro, which they attributed to heavy data sharing between threads. We add a controlled reversal: on one Apple M4 the same binary changes sign between two sharing regimes, and substituting only the publishing store reproduces it.
+al.~\cite{arden2023riscv} found that dropping acquire and release instructions sometimes helped on an M1 MacBook Pro, which they attributed to their benchmark's heavy data sharing. We add a controlled reversal: on one Apple M4 the same binary changes sign between two sharing regimes, and substituting only the publishing store reproduces it.
 
-This paper makes three contributions.
-\begin{itemize}
-\item A measured comparison of the two constructs on the M4, in cycles, in two
-sharing regimes, with a reversal of the ranking between them.
-\item Where the difference enters: fencing only the store that publishes the cursor reproduces the contended saving.
-\item A boundary: in the contended regime the comparison changes sign again at 2 slots, and padding the slots nearly removes a cost step between 8 and 16.
-\end{itemize}
+We contribute a measured reversal of the two constructs on the M4 between two sharing regimes, which holds when every timed pass lasts at least 200 ms; the finding that fencing only the publishing store reproduces the contended saving; and a boundary at 2 slots where the contended comparison changes sign again, with a cost step between 8 and 16 slots that padding nearly removes.
 
 \section{The Experiment}
 
@@ -127,7 +121,7 @@ runs three epochs, and in each epoch the arms run one after another, 50 ms
 apart, in an order rotated from epoch to epoch.
 
 An arm's figure for a launch is its median over that launch's epochs. We
-count wins inside each launch, never across launches. That cancels anything that varies between launches, such as the clock speed the core settles at or where the scheduler places the threads. The headline comparison uses 30 launches at ten million messages per epoch. The sweeps over ordering strength, waiting strategy, capacity and padding use 20 or 30 launches at two million messages per epoch. Their ratios divide medians pooled over all epochs of all launches. Unless stated otherwise, both sides wait in a spin loop that contains an \texttt{isb}.
+count wins inside each launch, never across launches. That removes from each comparison anything that is constant within a launch. The headline comparison uses 30 launches at ten million messages per epoch, and a second at 200 million (Section~\ref{sec:long}). The sweeps over ordering strength, waiting strategy, capacity and padding use 20 or 30 launches at two million messages per epoch. Their ratios divide medians pooled over all epochs of all launches. Unless stated otherwise, both sides wait in a spin loop that contains an \texttt{isb}.
 
 \subsection{How to read the statistics}
 
@@ -136,8 +130,8 @@ If the two arms truly cost the same, each launch is a coin flip. The exact sign
 test gives the probability of a result at least as extreme as the one observed
 under that assumption. When all 30 launches agree, that probability is
 $1.86\times10^{-9}$. Launches run in sequence on one machine, so we read that figure as a count of agreement, not a calibrated probability. We report the count of agreeing
-launches with every result, and we report the size of a difference separately
-from its direction.
+launches with every result, and the size of a difference separately
+from its direction. No correction for multiple comparisons is applied.
 
 \section{Results}
 
@@ -146,17 +140,14 @@ from its direction.
 
 In the contended regime the acquire-release arm costs 2.5766 times as many cycles per message as the fenced-store arm. In the resident regime the fenced-store arm costs 2.7008 times as many as the acquire-release arm. Each direction holds in 30 of 30 launches. We take each arm's median over the 30 launches, then divide; Section~\ref{sec:share} instead takes the median of per-launch ratios. These figures come from the registered 30-launch replication, \texttt{results/2026-11-21\_m4\_h77\_cycles.txt}.
 
-Fig.~\ref{fig:barrier} shows all five arms in both regimes from an earlier registered run, so its medians differ slightly from the replication's ratios. Contended, the order is unordered 10.185, fenced
-store 85.269, fenced 94.336, fenced load 183.800 and acquire-release 218.880
-cycles per message. Resident, it is unordered 6.646, fenced load 8.021,
-acquire-release 8.053, fenced 20.567 and fenced store 22.120. The two compared arms swap rank.
+Fig.~\ref{fig:barrier} shows all five arms in both regimes from an earlier registered run, so its medians differ slightly from the replication's ratios. The two compared arms swap rank.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig-barrier.pdf}
 \caption{Cycles per message, log scale, for the four correct rings and the unordered
 reference in the contended and resident regimes: ten million messages per epoch, 30
-launches, each bar the median over launches of per-launch medians. Drawn from
+launches, each bar an arm's median over all 90 of its epochs. Drawn from
 \texttt{results/2026-11-17\_m4\_barrier.txt}.}
 \label{fig:barrier}
 \end{figure}
@@ -164,12 +155,17 @@ launches, each bar the median over launches of per-launch medians. Drawn from
 \subsection{The core clock}
 
 Between the two compared arms the core clock ratio, pooled over all epochs, is 1.0086 contended and 1.0611
-resident, far too small to produce the ratios above. In nanoseconds the ratios are 2.5238 and 2.5174, so the reversal holds in time. They come from a counter-free run on the same OS build, \texttt{results/2026-11-20\_m4\_barrier\_raw.txt}.
+resident, far too small to produce the ratios above. In nanoseconds the ratios are 2.5238 and 2.5174, so the reversal holds in time. They come from a counter-free run on the same OS build, \texttt{results/2026-11-20\_m4\_barrier\_raw.txt}. The registered check that all five arms run within a factor of 1.15 of each other failed, at 1.1922, because the unordered arm's short contended epochs ran at 3.691\,GHz.
+
+\subsection{Every timed pass above 200 ms}
+\label{sec:long}
+
+An earlier registered test in this study found that the core clock follows how long an epoch lasts, and required every epoch to last at least 200 ms. In the replication above every resident epoch, and some contended ones, were shorter. A second registered replication makes every epoch twenty times longer, at 200 million messages, and changes nothing else. Its shortest epoch lasts 327.782 ms. The resident ratio is 2.6665 and the contended ratio 2.5048, each in 30 of 30 launches; in nanoseconds they are 2.4675 and 2.6170. The five-arm clock check now passes, at 1.0973; the compared pair differs by 1.0436 contended and 1.0857 resident. From \texttt{results/2026-12-15\_m4\_h92\_longepoch.txt}.
 
 \subsection{Fencing the store alone}
 \label{sec:share}
 
-Two reference arms place a barrier on one side only. Compare the contended saving from fencing the store alone with the saving from fencing both sides. As the median of per-launch ratios, this store-side share is 1.0702. A share above 1 means the two sides interact: adding the load-side barrier on top gives part of the saving back, so the shares are not additive. It meets the 0.70 threshold fixed before the run in 30 of 30 launches. The load-side share is 0.2797 and meets it in 0 of 30.
+Two reference arms place a barrier on one side only. Compare the contended saving from fencing the store alone with the saving from fencing both sides. As the median of per-launch ratios, this store-side share is 1.0702. A share above 1 means adding the load-side barrier gives part of the saving back, so shares are not additive. It meets the 0.70 threshold fixed before the run in 30 of 30 launches. The load-side share is 0.2797 and meets it in 0 of 30. That run's per-epoch records were not kept; the long replication's are, and give 1.0402, 30 of 30, and 0.3281, 0 of 30.
 
 A third arm tests the load directly. Rust's sequentially consistent ordering
 loads with \texttt{ldar}, which is stronger than \texttt{ldapr}, and stores
@@ -188,7 +184,7 @@ fenced-store arm spends 32.5100 of 80.894. Measuring the producer instead moves 
 \begin{table}[t]
 \centering
 \caption{Contended cycles per message, total and waiting, measured on each
-thread. From \texttt{results/2026-11-21\_m4\_h78\_storeprobe.txt} and
+thread; pooled medians over all 90 epochs. From \texttt{results/2026-11-21\_m4\_h78\_storeprobe.txt} and
 \texttt{results/2026-11-21\_m4\_h79\_prodside.txt}.}
 \label{tab:wait}
 \begin{tabular}{lrrrr}
@@ -237,88 +233,60 @@ footprint. The step then nearly disappears. Padded, it is a factor of 1.0057 and
 \subsection{A warning about run length}
 
 The headline uses ten million messages per epoch, and that choice matters.
-As Fig.~\ref{fig:ordering} shows, at 200,000 messages per epoch the contended acquire-release arm costs 21.930
+In a separate program on the same ring library, \texttt{titan-stream}, at 200,000 messages per epoch the contended acquire-release arm costs 21.930
 cycles per message and is the cheapest of three orderings by almost a factor of four.
 At ten million it costs 221.990, and the fenced arm, at 99.185, is cheapest by
 more than a factor of two. Part of the reason is the clock: the measuring core
 runs at 1.085\,GHz in the short run and 4.315\,GHz at ten million messages. A
 benchmark that runs too briefly on this machine can recommend the opposite
-construct.
+construct. From \texttt{results/2026-11-16\_m4\_runlength.txt}, 20 launches of two epochs, second epoch.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig-ordering.pdf}
-\caption{The ranking of three orderings changes between short and long runs of
-the same binary on the same machine; 20 launches of two epochs per run length, second epoch, aggregates only. Drawn from
-\texttt{results/2026-11-16\_m4\_runlength.txt}.}
-\label{fig:ordering}
-\end{figure}
 
 \section{What Could Make This Wrong}
 
 \textbf{The way the consumer waits.} The ratio of the two arms is 0.4161 under a
 plain spin, 0.3849 with an \texttt{isb} in the spin loop, 0.3945 with a yield
-hint and 0.4532 with \texttt{wfe}. The headline does not depend on the waiting
-strategy.
+hint and 0.4532 with \texttt{wfe}. In the contended regime the result does not depend on the waiting
+strategy; the resident regime was not swept.
 
 \textbf{The order in which arms run.} A registered test, with six epochs per launch, reversed the arm order in
 half of them. The reversal held in 30 of 30 launches both ways. The ratios were 2.4537 and 2.7425 reversed, against 2.5683 and 2.6907 in the original order, so any carry-over between arms is a few percent.
 
 \textbf{The unordered reference.} In the resident build it emits 18 instructions
 against acquire-release's 19 on the consuming path and 20 against 23 on the producing path, so the
-compiler removed the ordering and left the loop intact. Equal instruction counts
-do not imply equal memory traffic, so it is not a bound.
+compiler removed the ordering and left the loop intact.
 
 \textbf{The mechanism.} We do not identify the cause. Three explanations remain
 open: the release store may hold back later work until the contended line is
 owned; the acquire load may pull the line from its writer earlier in the
 acquire-release arm; or the arms may let the producer run ahead by different
 amounts. Each has a separating experiment, planned for the next run.
-The counters cannot separate cause from consequence. Dirty-line writebacks per message rise with cycles per message, so a per-message rate cannot say which comes first. Two counters that might have decided the question, retired store misses and retired memory-order violations, always read zero here, and we treat them as unmeasured.
+The counters cannot separate cause from consequence. Dirty-line writebacks per message rise with cycles per message, so a per-message rate cannot say which comes first. Retired memory-order violations read zero in every record, and retired store misses reach at most 0.0325 per message, on the producer, so neither decides it.
 
 \section{Limits}
 
 Every measurement comes from one machine: a MacBook Air with an M4, ten cores,
-macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between two runs, and the affected result was replicated in full on the newer build. The part is fanless. Results files record the power state from 17 November, and every recorded state is AC; the run-length and padding runs lack it. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, and pairing inside a launch reduces that risk without removing it. The core clock we record need not set the speed of transfers between cores. We do not report how often the resident regime refreshes its private copy. A study of one part can
-show that an effect exists there and bound its size. It cannot show how common
-the effect is. A run on a non-Apple ARMv8 core is planned and will be reported
+macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between runs: Fig.~\ref{fig:barrier}, the run-length result and the first store-side shares come from 27.2, the ordering-strength sweep did not record its build, and everything else ran on 27.2.1. The sweeps over ordering strength, waiting, capacity and padding ran two million messages per epoch, so their epochs were shorter than 200 ms. Results files record the power state from 17 November, and every recorded state is AC; the run-length and padding runs lack it. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, and pairing inside a launch reduces that risk without removing it. The core clock we record need not set the speed of transfers between cores. We do not report how often the resident regime refreshes its private copy. One part can show that an effect exists and bound its size, not how common it is. A run on a non-Apple ARMv8 core is planned and will be reported
 whatever its outcome.
-
-\section{How the Study Was Run}
-
-Each prediction was written as a row with its thresholds and committed to
-version control before the run that tested it. Every verdict, including every
-refutation, is recorded against the row that made the prediction. The reversal
-itself was found in an exploratory run; the replication reported here was
-registered before its data existed, and the capacity step contradicted its
-registered prediction. A script that
-anyone can rerun fails if a decimal number in this paper is neither found in a
-results file nor declared as derived or cited. Errors found during the work are kept in a
-public defect register rather than silently corrected.
 
 \section{Related Work}
 
 Formal models such as those of Alglave et al.~\cite{alglave2014herding} and
 Pulte et al.~\cite{pulte2018simplifying} say which executions ARMv8 allows.
-Under the Arm model in \texttt{herd7}, both arms forbid a stale message on the
-producer-to-consumer hand-off; the tests are in the repository, and the slot-reuse
-direction is not model-checked. The models settle correctness and leave cost open. Khayet and Morrison~\cite{khayet2026arm}
-measure the M1 and M4 in their configurable TSO mode and leave barrier costs to
-future work. An innocent setup choice can reverse a conclusion~\cite{mytkowicz2009wrong},
-and on laptops power-driven clock changes can be that choice~\cite{emurian2014pitfalls};
-the run-length result here is one instance.
+Under the Arm model in \texttt{herd7} 7.58, both arms forbid the consumer reading a stale message and forbid the producer overwriting a slot the consumer has not finished reading; a control without the producer's acquire allows the second. The tests are in the repository. The models settle correctness and leave cost open. Khayet and Morrison~\cite{khayet2026arm}
+compare the M1 and M4 in their TSO mode against their native Arm mode and leave the cost of barriers and atomics under TSO to future work. An innocent setup choice can reverse a conclusion~\cite{mytkowicz2009wrong}, and on thermally adaptive chips short runs and runs of different lengths mislead benchmarks~\cite{emurian2014pitfalls}; the run-length result here is one instance.
 
 \section{Conclusion}
 
-On an Apple M4, a barrier followed by a plain store is cheaper than a store-release when two cores share the cursor line on every message. It is more expensive when each core keeps the line to itself. Fencing the store alone reproduces the contended saving, and with a 2-slot ring the contended comparison reverses again. Any recommendation about memory ordering on this
+On an Apple M4, a barrier followed by a plain store is cheaper than a store-release when two cores share the cursor line on every message. It is more expensive when each core keeps a private copy of the other's cursor, at ten million messages per epoch and with every epoch above 200 ms. Any recommendation about memory ordering on this
 machine needs to say which sharing regime, footprint and run length it assumes.
 
 \section*{Artifact}
 
-The code, all result files, the prediction table, the defect register and the
+Each prediction, with its thresholds, was committed before the run that tested it, and every verdict, refutations included, is recorded against it. The reversal was found in an exploratory run; both replications were registered before their data existed. A script fails if a decimal number here is neither in a results file nor declared as derived or cited. The code, all result files, the prediction table, the defect register and the
 checks are at \url{https://github.com/Nayan991111/titan-hft}. Release v1.2.1,
-which holds this paper's source, is archived under the all-versions DOI 10.5281/zenodo.24490480. The archive carries 333741 committed records
-across 57 results files and a defect register of 97 entries.
+which holds this paper's source, is archived under the all-versions DOI 10.5281/zenodo.24490480. The archive carries 334641 committed records
+across 58 results files and a defect register of 98 entries.
 
 \section*{Acknowledgment}
 

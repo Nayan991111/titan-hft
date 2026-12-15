@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-15: ninety-seven closed, none partly closed, none open. Ninety-seven entries in all.**
+**Status at 2026-12-15: ninety-eight closed, none partly closed, none open. Ninety-eight entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3152,3 +3152,52 @@ check_paper_figures.py now fails if that list differs from what short.tex
 includes or if any input has changed since. The paper citation in the README
 cites the PDF, and the software citation drops a version number that has not
 been released. No data changed.
+
+## D98. An outside audit found the headline's resident half measured in short epochs, a failed registered check unreported, and wording wider than the data.
+
+**CLOSED 2026-12-15** A four-reviewer audit of fbab700, each finding then
+recomputed from committed records, found these, all in the four-page paper or
+the README unless named. H77, the headline replication, ran ten million
+messages per epoch: every resident epoch lasted at most 64.023 ms and 157 of
+450 contended ones were under 200 ms, while H68 had concluded that every arm's
+epoch must last at least 200 ms because the clock follows epoch length. The
+paper warns that a short run can reverse a ranking and reported a reversal
+whose resident half ran in that condition. Closed by measurement: H92,
+registered before its data, repeated H77 with every epoch twenty times longer
+and found 2.6665 resident and 2.5048 contended, each 30 of 30. H77's registered
+part (d), the clock spread across five arms, failed at 1.1922 and the paper
+reported only the compared pair; it now reports the failure, and H92 shows it
+passing at 1.0973. Fig. 2's caption called its bars medians of per-launch
+medians; they are medians over all 90 epochs, and Table I's caption now says
+the same of its values. The store-side shares came from a run whose records
+were never committed (D4); the paper says so and adds H92's recomputable
+1.0402 and 0.3281. "Always read zero" was false for retired store misses,
+which reach 0.0325 per message on the producer. The waiting-strategy sweep
+covered the contended regime only and the paper said the headline did not
+depend on it. Pairing within a launch was said to cancel anything that varies
+between launches; it removes what is constant within one. The run-length
+figure came from a different program, titan-stream, without saying so; it is
+now text naming the program, because the four pages would not hold it with
+H92. "The affected result was replicated in full on the newer build" hid
+which results came from 27.2; the limits now name them, and say the sweeps
+ran epochs under 200 ms. No multiple-comparison statement existed; one does.
+Related work: Khayet and Morrison compare TSO mode against Arm mode and defer
+barriers and atomics under TSO, not barrier costs in general; Emurian et al.
+describe short and unequal runs misleading benchmarks, not a reversed
+conclusion; and Arden et al. measured an M1 MacBook Pro, which the paper and
+README called an "M1 Pro", a different chip, a misreading the audit itself
+missed. The README said both rings are correct where only one direction had
+been model-checked, said a step follows the bytes where the paper says the
+footprint predicts it, said the checks run before every push where no hook or
+CI enforces them, described a disassembly of the binary where the census
+covers the resident entry points, said each launch runs both arms where it
+runs five, and used "times cheaper". The slot-reuse direction is now
+model-checked: herd7 7.58 forbids the stale outcome for both arms and allows
+it in a control without the producer's acquire; the tests are in litmus/.
+litmus/README.md said no result was cited in the paper. Code comments in
+barrier.rs and titan-barrier.rs still called the unordered arm a cost floor.
+And H92's own registered script printed its verdicts as prose only, while
+check_record_lines requires a results file to carry its hypothesis's derived
+keys, so the H92 data commit pushed a file that fails that gate. The keys were
+appended in the next commit by h92_verdicts.py --emit, from the unchanged
+records, under a header saying so.

@@ -977,3 +977,25 @@ REGISTERED VERDICTS
   (d) SUPPORTED  contended acqrel over fencedstore 2.5048 (threshold 2.0), dearer in 30 of 30 (threshold 21), p=1.86e-09; in nanoseconds 2.6170, 30 of 30
   (e) REPORTED   worst five-arm frequency spread 1.0973 (H77's threshold 1.15); reported, not decisive
   (f) REPORTED   contended store-side share 1.0402, at or above 0.7 in 30 of 30; load-side share 0.3281, at or above 0.7 in 0 of 30; reported, not decisive
+
+DERIVED KEYS, appended on 2026-12-15 by scripts/h92_verdicts.py --emit in the
+commit after the data, from the unchanged records above. The registered run
+printed its verdicts as prose only; these lines carry the same values. D98.
+
+h92_epochs min_ms=327.782 below_200ms=0 compared_below_200ms=0 n=900
+h92_ratio state=resident dearer=fencedstore cheaper=acqrel ratio=2.6665 wins=30 n=30 p=1.86e-09 ns_ratio=2.4675 ns_wins=30
+h92_ratio state=contended dearer=acqrel cheaper=fencedstore ratio=2.5048 wins=30 n=30 p=1.86e-09 ns_ratio=2.6170 ns_wins=30
+h92_freq state=contended spread=1.0871 compared_pair=1.0436 acqrel_ghz=4.149 fenced_ghz=4.275 fencedload_ghz=4.135 fencedstore_ghz=4.330 unordered_ghz=3.983
+h92_freq state=resident spread=1.0973 compared_pair=1.0857 acqrel_ghz=4.002 fenced_ghz=4.372 fencedload_ghz=4.009 fencedstore_ghz=4.345 unordered_ghz=3.984
+h92_share side=store share=1.0402 at_or_above_0.70=30 n=30
+h92_share side=load share=0.3281 at_or_above_0.70=0 n=30
+h92_arm state=contended arm=acqrel msg_cycles=220.445
+h92_arm state=contended arm=fenced msg_cycles=93.119
+h92_arm state=contended arm=fencedload msg_cycles=178.380
+h92_arm state=contended arm=fencedstore msg_cycles=88.010
+h92_arm state=contended arm=unordered msg_cycles=10.219
+h92_arm state=resident arm=acqrel msg_cycles=8.242
+h92_arm state=resident arm=fenced msg_cycles=20.819
+h92_arm state=resident arm=fencedload msg_cycles=7.993
+h92_arm state=resident arm=fencedstore msg_cycles=21.976
+h92_arm state=resident arm=unordered msg_cycles=6.640

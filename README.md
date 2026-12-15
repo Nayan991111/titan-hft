@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/figures/fig-headline.svg" alt="The headline result, one dot per independent launch. Publishing a ring cursor with dmb ish and a plain store instead of a store-release makes the fenced store 2.5766 times cheaper per message when each core reads the other's cursor on every message, and 2.7008 times dearer when each core keeps a private copy of it, 30 of 30 launches each way, exact sign test p = 1.86e-09. Fanless Apple M4, 10,000,000 messages per epoch." width="100%">
+  <img src="docs/figures/fig-headline.svg" alt="The headline result, one dot per independent launch. With every core reading the other's cursor on every message, a store-release costs 2.5766 times as many cycles per message as dmb ish and a plain store; with each core keeping a private copy of the other's cursor, the barrier costs 2.7008 times as many as the store-release. 30 of 30 launches each way, exact sign test p = 1.86e-09. Fanless Apple M4, 10,000,000 messages per epoch." width="100%">
 </p>
 
 <h1 align="center">Titan</h1>
@@ -46,38 +46,51 @@ cursor is published:
 | fenced store | a full barrier then a plain store, `dmb ish` ; `str` | `fence(SeqCst)` then a `Relaxed` store |
 
 Both arms read the other core's cursor with an acquire load. The instructions
-are read from a committed disassembly of the compiled resident build, not
-assumed. The barrier orders more, so
+are read from a committed disassembly of the ring's resident entry points,
+not assumed. The barrier orders more, so
 the release is usually expected to cost less. On a fanless Apple M4 which one
 costs less depends on how the cursor line is shared:
 
-| sharing regime | the cheaper arm | by | launches agreeing | sign test p |
-|---|---|---|---|---|
-| **contended:** each core reads the other's cursor on every message | fenced store | **2.5766x** | 30 of 30 | 1.86e-9 |
-| **resident:** each core keeps a private copy of the other's cursor | acquire-release | **2.7008x** | 30 of 30 | 1.86e-9 |
+| sharing regime | the cheaper arm | replication 1: 10,000,000 messages per epoch | replication 2: 200,000,000, every epoch at least 200 ms |
+|---|---|---|---|
+| **contended:** each core reads the other's cursor on every message | fenced store | **2.5766x**, 30 of 30 launches | **2.5048x**, 30 of 30 launches |
+| **resident:** each core keeps a private copy of the other's cursor | acquire-release | **2.7008x**, 30 of 30 launches | **2.6665x**, 30 of 30 launches |
 
 Cycles per message on the consuming core, from its performance counters. Each
-launch runs both arms for 3 epochs of 10,000,000 messages and is one paired
-comparison; the ratio divides each arm's median over the 30 launches. The p
-column is an exact two-sided sign test over launches. The
-thresholds were committed and pushed before the data existed. Launches run in
-sequence on one machine, so the p-value is read as a count of agreement, not a
-calibrated probability. Source:
-[`results/2026-11-21_m4_h77_cycles.txt`](results/2026-11-21_m4_h77_cycles.txt),
-lines `h77_inversion`, recomputed by
-[`scripts/h77_verdicts.py`](scripts/h77_verdicts.py).
+launch runs all five arms for 3 epochs and is one paired comparison; the ratio
+divides each arm's median over the 30 launches. Every row is an exact
+two-sided sign test over launches at p = 1.86e-9; launches run in sequence on
+one machine, so that is read as a count of agreement, not a calibrated
+probability. Both replications were registered, thresholds and analysis
+pushed, before their data existed. The second exists because the first ran
+its resident epochs for at most 64 ms, below the 200 ms this project had
+found the clock needs to settle; it lengthened every epoch twentyfold and
+changed nothing else. Sources:
+[`2026-11-21_m4_h77_cycles.txt`](results/2026-11-21_m4_h77_cycles.txt),
+recomputed by [`scripts/h77_verdicts.py`](scripts/h77_verdicts.py), and
+[`2026-12-15_m4_h92_longepoch.txt`](results/2026-12-15_m4_h92_longepoch.txt),
+recomputed by [`scripts/h92_verdicts.py`](scripts/h92_verdicts.py).
 
 ### What else holds, and where it stops
 
-* **Not the clock.** Between the two arms the core clock differs by a factor of
-  1.0086 contended and 1.0611 resident, pooled over all epochs. In nanoseconds,
-  from a counter-free run on the same OS build, the ratios are 2.5238 and
-  2.5174 ([`2026-11-20_m4_barrier_raw.txt`](results/2026-11-20_m4_barrier_raw.txt)).
+* **Not the clock.** Between the two compared arms the core clock differs by a
+  factor of 1.0086 contended and 1.0611 resident in the first replication, and
+  1.0436 and 1.0857 in the second. In nanoseconds the ratios are 2.5238 and
+  2.5174 ([`2026-11-20_m4_barrier_raw.txt`](results/2026-11-20_m4_barrier_raw.txt))
+  and 2.6170 and 2.4675 in the second. The first replication's registered
+  check that all five arms run within a factor of 1.15 failed, at 1.1922,
+  from the unordered arm's short epochs; with every epoch above 200 ms it
+  passes, at 1.0973.
 * **It is the store.** Fencing only the publishing store reproduces the
   contended saving: its share of the saving from fencing both sides is 1.0702,
   meeting the 0.70 bound fixed before the run in 30 of 30 launches. The load
   side's share is 0.2797, meeting it in 0 of 30
-  ([`2026-11-17_m4_barrier.txt`](results/2026-11-17_m4_barrier.txt)).
+  ([`2026-11-17_m4_barrier.txt`](results/2026-11-17_m4_barrier.txt), a run
+  whose per-epoch records were not kept). The second replication's records
+  give 1.0402, 30 of 30, and 0.3281, 0 of 30.
+* **The sweeps below ran 2,000,000 messages per epoch**, so their epochs were
+  shorter than 200 ms: their directions are measured, but not at the epoch
+  lengths the clock needs to settle.
 * **Not the acquire.** Contended, at 2,000,000 messages, strengthening the load from
   `ldapr` to `ldar` gives a ratio of 0.9873, cheaper in only 16 of 30 launches
   (p = 0.8555), while changing the store gives 0.4369
@@ -86,21 +99,25 @@ lines `h77_inversion`, recomputed by
   store-release is faster with a 2-slot ring in 20 of 20 launches and slower at
   16 and 1024 slots in 20 of 20; at 4 and 8 neither arm is reliably faster
   ([`2026-11-22_m4_h84_capfine.txt`](results/2026-11-22_m4_h84_capfine.txt)).
-* **The step between 8 and 16 slots follows the bytes, not the slot count.**
+* **The step between 8 and 16 slots tracks the bytes, not the slot count.**
   Padding each slot to 128 bytes keeps the slot count and how far the producer
   can run ahead, and the step nearly disappears: a factor of 1.0057, reaching
   the 2.0 fixed before the run in 0 of 20 launches. Unpadded it is 2.0902,
-  slower in 18 of 20 (p = 4.0e-4). The registered prediction said the opposite
-  and failed ([`2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt)).
-* **Run length can reverse the advice.** At 200,000 messages per epoch the
-  contended store-release costs 21.930 cycles per message and is the cheapest
+  slower in 18 of 20 (p = 4.0e-4). Padding also changes how many lines each
+  message touches, so the footprint predicts the step without being shown to
+  cause it. The registered prediction said the opposite and failed ([`2026-11-27_m4_h85_padsweep.txt`](results/2026-11-27_m4_h85_padsweep.txt)).
+* **Run length can reverse the advice.** In a separate program on the same
+  ring library, `titan-stream`, at 200,000 messages per epoch the contended
+  store-release costs 21.930 cycles per message and is the cheapest
   of three orderings; at 10,000,000 it costs 221.990 and the arm with barriers
   on both sides, at 99.185, is the cheapest. The core ran at 1.085 GHz in the
   short run and 4.315 GHz in the long one
   ([`2026-11-16_m4_runlength.txt`](results/2026-11-16_m4_runlength.txt)).
-* **Both rings are correct.** Under the Arm model in herd7 both arms forbid a
-  stale message on the producer-to-consumer hand-off ([`litmus/`](litmus)); the
-  slot-reuse direction is not model-checked. The unordered reference arm never
+* **Model-checked in both directions.** Under the Arm model in herd7 7.58 both
+  arms forbid the consumer reading a stale message and forbid the producer
+  overwriting a slot the consumer has not finished reading; a control without
+  the producer's acquire allows the second ([`litmus/`](litmus)). That is the
+  model, not a proof about the compiled code. The unordered reference arm never
   passes its checksum, 0 of 180 measured passes, so it is a reference and not
   a lower bound.
 * **The cause is not identified.** Three explanations remain open, each with
@@ -108,7 +125,10 @@ lines `h77_inversion`, recomputed by
   until the contended line is owned; the acquire load may pull the line from
   its writer earlier; or the arms may let the producer run ahead by different
   amounts.
-* **One machine.** A MacBook Air M4, macOS 27.2 and 27.2.1, `rustc` 1.92.0.
+* **One machine.** A MacBook Air M4, macOS 27.2 and 27.2.1, `rustc` 1.92.0. Fig.
+  2 of the paper, the first shares and the run-length result come from 27.2;
+  everything else ran on 27.2.1 except the ordering-strength sweep, which did
+  not record its build.
   A study of one part can show that an effect exists there and bound its size;
   it cannot show how common it is. A run on a non-Apple ARMv8 core is planned
   and will be reported whatever its outcome.
@@ -130,8 +150,13 @@ sudo ./target/release/titan-barrier 10000000 3 pmu
 # The protocol: 30 independent launches. Raw records go under artifacts/.
 scripts/reproduce_paper_artifacts.sh --full --pmu
 
-# Recompute the headline verdicts from the committed records.
+# Recompute both replications' verdicts from the committed records.
 python3 -I scripts/h77_verdicts.py
+python3 -I scripts/h92_verdicts.py
+
+# One launch of the second replication: 200,000,000 messages per epoch,
+# about 100 seconds; 30 launches took 52 minutes on wall power.
+sudo ./target/release/titan-barrier 200000000 3 pmu
 ```
 
 One launch is one comparison, not the result. The result is the count over
@@ -148,11 +173,12 @@ Eleven checks refuse a manuscript that disagrees with its own files: a decimal
 number that no results file contains and that is not declared as derived or
 cited, a figure that a fresh regeneration from committed data would draw
 differently, a count in the text that the register it counts contradicts, an
-instruction named in the paper that a committed disassembly of the binary does
-not contain. Each
+instruction named in the paper that the committed disassembly of the ring's
+resident entry points does not contain. Each
 was confirmed to fail on a deliberately broken input before it was trusted, and
-each names the entry in the register of 97 defects that motivated it. They run
-before every push; CI runs the build, the tests, the benches and the audit.
+each names the entry in the register of 98 defects that motivated it. They
+are run by hand before each push; no hook or CI job enforces that. CI runs the
+build, the tests, the benches and the audit.
 [`docs/gates.md`](docs/gates.md) documents them for adoption without the rest
 of this project.
 
@@ -161,9 +187,9 @@ of this project.
 **Four-page paper.** *When a Barrier Is Cheaper Than a Release Store: Inter-Core Message Passing on an Apple M4.*
 **[Read the PDF](docs/paper/short.pdf).** Source
 [`docs/paper/short.tex`](docs/paper/short.tex), with its bibliography prebuilt
-in `short.bbl`. The PDF is built on the measuring machine, and a check refuses
-a push in which `short.tex`, `short.bbl` or either figure has changed since
-the PDF was built. Its preprint DOI is added here once the deposit is
+in `short.bbl`. The PDF is built on the measuring machine, and a check fails
+when `short.tex`, `short.bbl` or its figure has changed since the PDF was
+built. Its preprint DOI is added here once the deposit is
 published.
 
 **Sixteen-page manuscript.** *When a Full Barrier Beats a Store-Release, and When It Does Not: A Pre-Registered Measurement Study on a Fanless Apple M4, and Eight Pre-Registered Thresholds That Did Not Test Their Claims.*
@@ -173,7 +199,8 @@ adds a second contribution about method. Eight of the thresholds
 pre-registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
 fixes a threshold; it does not aim one.** It was written before the four-page
-paper and has not yet received that paper's text corrections (D93 to D95);
+paper and has not yet received that paper's text corrections (D93 to D98),
+nor the second replication;
 where the two differ, the four-page paper is current.
 
 ## Cite
@@ -500,7 +527,9 @@ reader's light or dark theme.
 - [x] Final protocol: independent launches on wall power, 30 per configuration for the headline and 20 for the sweeps, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
 - [x] Paper written: 16 pages, 33 references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line. The footprint predicts H84's sign change without being shown to cause it, because padding also changes how many lines each message touches
-- [x] Four-page paper, corrected through D97, its PDF in the repository
+- [x] Four-page paper, corrected through D98, its PDF in the repository
+- [x] Second registered replication with every epoch at least 200 ms (H92)
+- [x] Slot-reuse direction model-checked in herd7 7.58
 - [ ] Four-page paper deposited as a preprint with its own DOI
 - [ ] Time constant of the keep-warm effect, with the period swept and its energy cost measured (H34 established the effect, not its time constant)
 - [ ] Scheduler study: core migrations and preemption tails without thread affinity, over long runs (H64 covers preemption under the protocol, not migration)
@@ -568,11 +597,13 @@ scripts/census.sh --list                      # instructions emitted for each ri
   and optimization of ARM barriers.* PPoPP 2020. doi:10.1145/3332466.3374535
   (platforms where a store-release is not the cheaper construct)
 * B. Arden, Z. Susskind, B. Sweeney. *Adding explicit load-acquire and
-  store-release instructions to the RISC-V ISA.* arXiv:2302.03732 (a related
-  effect on an Apple M1 Pro, attributed to heavy data sharing)
+  store-release instructions to the RISC-V ISA.* arXiv:2302.03732 (dropping
+  acquire and release sometimes helped on an M1 MacBook Pro, attributed to
+  their benchmark's heavy data sharing)
 * Y. Khayet, A. Morrison. *Arm Weak Memory Consistency on Apple Silicon:
-  What Is It Good For?* ASPLOS 2026. Apple M1 and M4, program run time;
-  Titan adds inter-core, SPSC and PMU-level measurements.
+  What Is It Good For?* ASPLOS 2026. Compares the M1 and M4 in TSO mode against
+  their native Arm mode and leaves barriers and atomics under TSO to future
+  work; Titan measures the cost of barriers in Arm mode, inter-core, per message.
 * L. Wrenger, D. Töllner, D. Lohmann. *Analyzing the memory ordering models
   of the Apple M1.* Journal of Systems Architecture, 2024.
   doi:10.1016/j.sysarc.2024.103102
