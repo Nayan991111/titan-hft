@@ -29,7 +29,7 @@ for g in scripts/check_*.py; do python3 -I "$g" || break; done
 | `check_counter_sanity.py` | a performance counter field holding one value across a whole file, which is the signature of a counter that was never programmed | D19, D21, D27 |
 | `check_power_lines.py` | a results file that does not state its power condition, and a register row claiming a power state no run it cites recorded | D12, D26 |
 | `check_figure_claims.py` | a figure asserting a number that an independent recomputation from the records does not produce | |
-| `check_paper_figures.py` | an embedded figure that is missing, carries a Type 3 font, quotes a number absent from the results file its caption names, or no longer matches the records it draws | D7, D17, D34, D35, D36 |
+| `check_paper_figures.py` | an embedded figure that is missing, carries a Type 3 font, quotes a number absent from the results file its caption names, or no longer matches the records it draws; a committed four-page PDF whose `short.tex`, `short.bbl` or figures changed after it was built | D7, D17, D34, D35, D36, D97 |
 | `check_figures_deterministic.py` | a figure that is a function of when or where it was built rather than of its data | D7 |
 | `check_instruction_claims.py` | an instruction the manuscript names that the compiler does not emit, checked against a committed disassembly census | D11, D15, D18 |
 | `check_dashes.py` | an em dash or en dash anywhere the authors wrote, including after BibTeX rewrites it into the bibliography | |

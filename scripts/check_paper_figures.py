@@ -25,8 +25,18 @@ by its own author. It is D17.
 Determinism is a different property and a different gate owns it:
 check_figures_deterministic.py regenerates twice on one machine and compares
 those two runs to each other, which is the thing that is actually achievable.
+
+The four-page paper's PDF is committed so a reader can open it on GitHub, and
+a committed PDF can fall behind its source the same way a figure can. It is
+built on the measuring machine and docs/paper/short.pdf.sources records the
+SHA-256 of every input at that moment: short.tex, short.bbl and each figure
+short.tex includes. This gate fails if that list is not exactly those inputs
+or if any of them has changed since, so the PDF is rebuilt or the push stops.
+Hashes, not text, because the inputs are the thing that must not drift and
+LaTeX output is not byte-stable across builds. See D97.
 """
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -37,6 +47,46 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEX = ROOT / "docs" / "paper" / "main.tex"
 FIGS = ROOT / "docs" / "figures"
+SHORT = ROOT / "docs" / "paper" / "short.tex"
+SHORT_PDF = ROOT / "docs" / "paper" / "short.pdf"
+SHORT_SRC = ROOT / "docs" / "paper" / "short.pdf.sources"
+
+
+def short_pdf_problems() -> list[str]:
+    """Return why the committed four-page PDF is not current, if it is not."""
+    if not SHORT_PDF.exists() and not SHORT_SRC.exists():
+        return []
+    if not (SHORT_PDF.exists() and SHORT_SRC.exists()):
+        return ["docs/paper/short.pdf and docs/paper/short.pdf.sources must "
+                "be committed together"]
+    tex = SHORT.read_text(encoding="utf-8")
+    want = {"docs/paper/short.tex", "docs/paper/short.bbl"}
+    for name in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", tex):
+        name = name if name.endswith(".pdf") else name + ".pdf"
+        want.add("docs/figures/" + Path(name).name)
+    got: dict[str, str] = {}
+    out: list[str] = []
+    for line in SHORT_SRC.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split()
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+            out.append(f"short.pdf.sources has a malformed line: {line!r}")
+            continue
+        got[parts[1]] = parts[0]
+    if set(got) != want:
+        missing = sorted(want - set(got))
+        extra = sorted(set(got) - want)
+        out.append("short.pdf.sources does not list exactly the inputs of "
+                   f"short.tex (missing {missing}, unexpected {extra})")
+    for rel, digest in sorted(got.items()):
+        f = ROOT / rel
+        if not f.exists():
+            out.append(f"short.pdf.sources names {rel}, which does not exist")
+        elif hashlib.sha256(f.read_bytes()).hexdigest() != digest:
+            out.append(f"{rel} changed after docs/paper/short.pdf was built; "
+                       "rebuild the PDF and its sources file")
+    return out
 
 
 def captions(tex: str) -> list[tuple[str, str]]:
@@ -183,13 +233,19 @@ def main() -> int:
                 shutil.copy2(f, FIGS / f.name)
             shutil.rmtree(backup, ignore_errors=True)
 
+    pdf_bad = short_pdf_problems()
+    bad.extend(pdf_bad)
+    if SHORT_PDF.exists() and not pdf_bad:
+        print("four-page PDF: built from the current short.tex, short.bbl "
+              "and figures")
+
     if bad:
         print()
         for b in bad:
             print("FAIL: " + b)
         return 1
     print("PASS: every embedded figure exists, is Type 42, is current, and its "
-          "caption matches its data")
+          "caption matches its data; the committed four-page PDF is current")
     return 0
 
 

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://doi.org/10.5281/zenodo.25152124"><img src="https://img.shields.io/badge/paper-10.5281%2Fzenodo.25152124-1f6feb" alt="Paper DOI 10.5281/zenodo.25152124"></a>
+  <a href="docs/paper/short.pdf"><img src="https://img.shields.io/badge/paper-PDF%2C%204%20pages-1f6feb" alt="Paper: PDF, 4 pages"></a>
   <a href="https://doi.org/10.5281/zenodo.24490480"><img src="https://img.shields.io/badge/software-10.5281%2Fzenodo.24490480-1f6feb" alt="Software DOI 10.5281/zenodo.24490480"></a>
   <a href="https://github.com/Nayan991111/titan-hft/actions/workflows/ci.yml"><img src="https://github.com/Nayan991111/titan-hft/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="docs/experiments.md"><img src="https://img.shields.io/badge/predictions-registered-2a78d6" alt="Registered predictions"></a>
@@ -51,14 +51,15 @@ assumed. The barrier orders more, so
 the release is usually expected to cost less. On a fanless Apple M4 which one
 costs less depends on how the cursor line is shared:
 
-| sharing regime | the cheaper arm | by | launches agreeing | exact sign test |
+| sharing regime | the cheaper arm | by | launches agreeing | sign test p |
 |---|---|---|---|---|
-| **contended:** each core reads the other's cursor on every message | fenced store | **2.5766x** | 30 of 30 | p = 1.86e-9 |
-| **resident:** each core keeps a private copy of the other's cursor | acquire-release | **2.7008x** | 30 of 30 | p = 1.86e-9 |
+| **contended:** each core reads the other's cursor on every message | fenced store | **2.5766x** | 30 of 30 | 1.86e-9 |
+| **resident:** each core keeps a private copy of the other's cursor | acquire-release | **2.7008x** | 30 of 30 | 1.86e-9 |
 
 Cycles per message on the consuming core, from its performance counters. Each
 launch runs both arms for 3 epochs of 10,000,000 messages and is one paired
-comparison; the ratio divides each arm's median over the 30 launches. The
+comparison; the ratio divides each arm's median over the 30 launches. The p
+column is an exact two-sided sign test over launches. The
 thresholds were committed and pushed before the data existed. Launches run in
 sequence on one machine, so the p-value is read as a count of agreement, not a
 calibrated probability. Source:
@@ -150,7 +151,7 @@ differently, a count in the text that the register it counts contradicts, an
 instruction named in the paper that a committed disassembly of the binary does
 not contain. Each
 was confirmed to fail on a deliberately broken input before it was trusted, and
-each names the entry in the register of 96 defects that motivated it. They run
+each names the entry in the register of 97 defects that motivated it. They run
 before every push; CI runs the build, the tests, the benches and the audit.
 [`docs/gates.md`](docs/gates.md) documents them for adoption without the rest
 of this project.
@@ -158,9 +159,12 @@ of this project.
 ## Papers
 
 **Four-page paper.** *When a Barrier Is Cheaper Than a Release Store: Inter-Core Message Passing on an Apple M4.*
-Preprint [doi:10.5281/zenodo.25152124](https://doi.org/10.5281/zenodo.25152124); source
+**[Read the PDF](docs/paper/short.pdf).** Source
 [`docs/paper/short.tex`](docs/paper/short.tex), with its bibliography prebuilt
-in `short.bbl`.
+in `short.bbl`. The PDF is built on the measuring machine, and a check refuses
+a push in which `short.tex`, `short.bbl` or either figure has changed since
+the PDF was built. Its preprint DOI is added here once the deposit is
+published.
 
 **Sixteen-page manuscript.** *When a Full Barrier Beats a Store-Release, and When It Does Not: A Pre-Registered Measurement Study on a Fanless Apple M4, and Eight Pre-Registered Thresholds That Did Not Test Their Claims.*
 Source [`docs/paper/main.tex`](docs/paper/main.tex), built by
@@ -176,12 +180,12 @@ where the two differ, the four-page paper is current.
 
 ```bibtex
 @misc{pandit2026barrier,
-  author    = {Pandit, Nayan},
-  title     = {When a Barrier Is Cheaper Than a Release Store:
-               Inter-Core Message Passing on an Apple {M4}},
-  year      = {2026},
-  publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25152124}
+  author       = {Pandit, Nayan},
+  title        = {When a Barrier Is Cheaper Than a Release Store:
+                  Inter-Core Message Passing on an Apple {M4}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Nayan991111/titan-hft/blob/main/docs/paper/short.pdf}},
+  note         = {Preprint}
 }
 
 @software{pandit2026titan,
@@ -189,7 +193,6 @@ where the two differ, the four-page paper is current.
   title   = {Titan: cycle-level measurement of memory ordering and
              inter-core message passing on Apple {M4}},
   year    = {2026},
-  version = {1.2.1},
   doi     = {10.5281/zenodo.24490480},
   url     = {https://github.com/Nayan991111/titan-hft}
 }
@@ -497,7 +500,8 @@ reader's light or dark theme.
 - [x] Final protocol: independent launches on wall power, 30 per configuration for the headline and 20 for the sweeps, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
 - [x] Paper written: 16 pages, 33 references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line. The footprint predicts H84's sign change without being shown to cause it, because padding also changes how many lines each message touches
-- [x] Four-page paper, corrected through D96; preprint doi:10.5281/zenodo.25152124
+- [x] Four-page paper, corrected through D97, its PDF in the repository
+- [ ] Four-page paper deposited as a preprint with its own DOI
 - [ ] Time constant of the keep-warm effect, with the period swept and its energy cost measured (H34 established the effect, not its time constant)
 - [ ] Scheduler study: core migrations and preemption tails without thread affinity, over long runs (H64 covers preemption under the protocol, not migration)
 - [ ] arXiv announcement, a peer-reviewed venue, then the gate suite to JOSS as software

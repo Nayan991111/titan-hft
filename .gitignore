@@ -17,6 +17,10 @@ docs/paper/*.log
 docs/paper/*.out
 docs/paper/*.blg
 docs/paper/*.pdf
+# The four-page paper is the exception: readers open it on GitHub. It is built
+# on the measuring machine, and check_paper_figures.py refuses it once any of
+# the inputs listed in short.pdf.sources has changed. See D97.
+!docs/paper/short.pdf
 
 # Delivery scripts and patches handed over for a session run. Working files,
 # never part of the work: a patch of the repository committed into the

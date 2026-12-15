@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-14: ninety-six closed, none partly closed, none open. Ninety-six entries in all.**
+**Status at 2026-12-15: ninety-seven closed, none partly closed, none open. Ninety-seven entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3133,3 +3133,22 @@ which the paper shows the ranking changes, so a reader who used it to check
 the headline would have measured a different comparison. The barrier cross now
 runs at 10,000,000 messages and 3 epochs in --full mode, and the script says
 which of its rings do not run at the paper's length. No data changed.
+
+## D97. The README linked a DOI that was reserved, not registered.
+
+**CLOSED 2026-12-15** D96 rebuilt the README and pointed its paper badge, its
+Papers section, its paper citation and a roadmap line at
+10.5281/zenodo.25152124. That DOI is reserved by a Zenodo draft of the
+four-page paper that has not been published, and Zenodo registers a reserved
+DOI only when the record is published. From cf24b5a until this entry the first
+badge on the repository's front page named an identifier with no record
+behind it, and a draft can still be discarded, leaving the number
+unused. The README now names no preprint DOI; its paper badge and Papers
+section open the four-page PDF, which is committed for the purpose, and the
+DOI is added only after the deposit is published. A committed PDF can fall
+behind its source, so docs/paper/short.pdf.sources records the SHA-256 of
+short.tex, short.bbl and both figures at build time, and
+check_paper_figures.py now fails if that list differs from what short.tex
+includes or if any input has changed since. The paper citation in the README
+cites the PDF, and the software citation drops a version number that has not
+been released. No data changed.
