@@ -61,6 +61,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 FIGS = ROOT / "docs" / "figures"
 BARRIER = RESULTS / "2026-11-17_m4_barrier.txt"
+# The four-page paper draws its Fig. 2 from the second registered replication,
+# whose every record is kept and whose every epoch lasted at least 200 ms. See D100.
+H92 = RESULTS / "2026-12-15_m4_h92_longepoch.txt"
 BURST = RESULTS / "2026-11-18_m4_burst.txt"
 RUNLENGTH = RESULTS / "2026-11-16_m4_runlength.txt"
 PROBE = RESULTS / "2026-11-21_m4_probe.txt"
@@ -119,6 +122,24 @@ def parse_barrier() -> dict[tuple[str, str], dict[str, float]]:
     return rows
 
 
+def parse_h92() -> dict[tuple[str, str], dict[str, float]]:
+    """Each arm's median cycles per message over all of its epochs in H92."""
+    cells: dict[tuple[str, str], list[float]] = {}
+    for line in H92.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("bd "):
+            continue
+        kv = dict(t.split("=", 1) for t in line.split()[1:] if "=" in t)
+        cfg = "cached" if kv["cached"] == "1" else "uncached"
+        cells.setdefault((kv["order"], cfg), []).append(float(kv["msg_cycles"]))
+    expected = {(a, c) for a in ARMS for c in ("uncached", "cached")}
+    if set(cells) != expected:
+        sys.exit(f"parse_h92: cells {sorted(cells)} are not the ten expected in {H92.name}")
+    for key, xs in cells.items():
+        if len(xs) != 90:
+            sys.exit(f"parse_h92: {key} has {len(xs)} epochs, expected 90")
+    return {key: {"cycles": _med(xs)} for key, xs in cells.items()}
+
+
 COUNTS = [200_000, 1_000_000, 5_000_000, 10_000_000]
 
 
@@ -157,7 +178,7 @@ def parse_sweep(header_cols: list[str]) -> list[tuple[int, float, float, float]]
     return out
 
 
-def fig_barrier(rows) -> None:
+def fig_barrier(rows, name: str = "fig-barrier.pdf") -> None:
     """The lead result: five correct rings, and the order reverses with caching."""
     # Drawn at one column's width so the text prints at its stated size; the
     # earlier double-width figure was shrunk by half in the paper. See D95.
@@ -190,10 +211,10 @@ def fig_barrier(rows) -> None:
     # The run, its sizes and its source are stated in each paper's caption, so
     # no text is drawn under the panels. See D95.
     fig.tight_layout()
-    fig.savefig(FIGS / "fig-barrier.pdf", bbox_inches="tight", backend="pdf",
+    fig.savefig(FIGS / name, bbox_inches="tight", backend="pdf",
                 metadata=PDF_METADATA)
     plt.close(fig)
-    print("fig-barrier.pdf")
+    print(name)
     for cfg in ("uncached", "cached"):
         ranked = sorted(ARMS, key=lambda a: rows[(a, cfg)]["cycles"])
         print(f"   {cfg:9}", " < ".join(f"{a} {rows[(a,cfg)]['cycles']:.3f}" for a in ranked))
@@ -754,7 +775,7 @@ def fig_wait(h88_cells, h88_ratios, h89_ratios) -> None:
 
 
 def main() -> None:
-    for f in (BARRIER, RUNLENGTH, PROBE, BETA):
+    for f in (BARRIER, H92, RUNLENGTH, PROBE, BETA):
         if not f.exists():
             sys.exit(f"missing {f}")
     FIGS.mkdir(parents=True, exist_ok=True)
@@ -763,6 +784,7 @@ def main() -> None:
     ord_sweep = parse_sweep(["acqrel", "seqcst", "fenced"])
     print(f"parsed {len(rows)} arm rows and two {len(sweep)}-row sweeps, nothing typed in")
     fig_barrier(rows)
+    fig_barrier(parse_h92(), "fig-barrier-h92.pdf")
     fig_runlength(sweep)
     fig_ordering(ord_sweep)
     fig_clock(rows)

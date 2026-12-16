@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-16: ninety-nine closed, none partly closed, none open. Ninety-nine entries in all.**
+**Status at 2026-12-16: one hundred closed, none partly closed, none open. One hundred entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3250,3 +3250,39 @@ itself, "AC power confirmed by pmset" above "POWER : not recorded"; it does
 not, because the first line is the author's note and the second says the
 harness did not capture the state, the distinction the README draws for every
 file before 17 November. No data changed.
+
+## D100. A third independent audit found the four-page paper's lead figure drawn from a run whose records were not kept, and five sentences wider than their sources.
+
+**CLOSED 2026-12-16** A third independent audit of 23c695c, each finding
+checked against the committed records, the git history or the cited paper,
+found these. Fig. 2 was drawn from results/2026-11-17_m4_barrier.txt, whose
+per-epoch records were not kept (D4), so no one could check its caption's
+"median over all 90 of its epochs", and its resident epochs were shorter than
+200 ms. The four-page paper now draws it from the H92 records, as
+fig-barrier-h92.pdf, by a parser that reads every record and refuses a cell
+without 90 epochs; the rank order is unchanged in both regimes. The 16-page
+manuscript keeps fig-barrier.pdf with its own caption. The clock paragraph
+quoted two pairs of ratios and then said "They come from a counter-free run";
+only the nanosecond pair comes from that run, the clock ratios are H77's own,
+and the sentence now names each source. The related-work paragraph said the
+models settle correctness; the tests check a hand-written pattern of the ring
+under the Arm model, not the compiled code, and the paper now says so, as the
+README already did. The conclusion stated the contended result without the
+ring's size, while Table II reverses it at capacity 2; it now names the
+1024-slot ring and the reversal. Arden et al. bracketed every atomic access
+with full fences in a lock-free queue benchmark run with several producers or
+several consumers, and believed, without showing, that heavy sharing was the
+cause; the paper and README now say that. D99 said every arm's median
+instructions per message agrees with H77's within 0.7. That holds for the
+pooled median, largest gap 0.695 (fenced load, contended), but not for the
+median of launch medians that H92's verdicts use, where the largest gap is
+0.845 (the same cell); contended counts also include spin-wait iterations, so
+they bound the change in the measured code only loosely. litmus/README.md now
+states the command, the model and the date that produced
+herd7-7.58-output.txt. Moving Fig. 2 to H92 made the Limits sentence that
+placed it on macOS 27.2 wrong, since H92 ran on 27.2.1; it was found during the
+rebuild and the sentence no longer names the figure. The count check read
+number words up to ninety-nine and failed on this register's "one hundred",
+the third time its word list ran out on success; it now reads hundreds. The
+introduction stated the reversal twice and now states it once. No data
+changed.

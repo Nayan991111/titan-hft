@@ -47,7 +47,10 @@ What the Arm model (`herd7` 7.58) says about each final condition:
 Every verdict above was produced by `herd7` 7.58 on 2026-12-15 on the M4:
 `Never` for each forbidden test and `Sometimes` for each allowed one. The
 four-page paper cites the four ring tests and the control. A rerun on 2026-12-16 gave the same verdicts; its raw output is in
-[`herd7-7.58-output.txt`](herd7-7.58-output.txt).
+[`herd7-7.58-output.txt`](herd7-7.58-output.txt). It was produced on the M4 by
+`herd7 -version` followed by `herd7 <file>` for each `*.litmus` file here in
+name order, with no options, so with the Arm model herd7 7.58 selects by
+default for AArch64 tests; the file is unedited.
 
 ## Running them on macOS
 

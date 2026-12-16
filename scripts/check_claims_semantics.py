@@ -230,9 +230,15 @@ def main():
         if tok.isdigit():
             return int(tok)
         parts = [w for w in tok.replace("-", " ").split() if w]
-        if not parts or any(w not in words for w in parts):
+        # The register reached one hundred and the sum above could not read
+        # it, the third time a word list ran out on success (D100). "hundred"
+        # multiplies what precedes it, so every count to 999 now reads.
+        if not parts or any(w not in words and w != "hundred" for w in parts):
             return -1
-        return sum(words[w] for w in parts)
+        total = 0
+        for w in parts:
+            total = (total or 1) * 100 if w == "hundred" else total + words[w]
+        return total
     reg_raw = DEFECTS.read_text(encoding="utf-8") if DEFECTS.exists() else ""
     status = re.search(
         r"\*\*Status at [\d-]+: ([\w\- ]+?) closed, ([\w\- ]+?) partly closed, "

@@ -43,9 +43,9 @@ it orders only a later \texttt{ldar}. A full barrier (\texttt{dmb ish}) followed
 earlier access against every later one, loads included, so it orders more. The
 release is usually expected to be cheaper for that reason. Liu et
 al.~\cite{liu2020barriers} report platforms where it is not, and Arden et
-al.~\cite{arden2023riscv} found that emitting full fences in place of acquire and release instructions sometimes helped on a 2021 MacBook Pro with the M1 Pro chip, which they attributed to their benchmark's heavy data sharing. We add a controlled reversal: on one Apple M4 the same binary changes sign between two sharing regimes, and substituting only the publishing store reproduces it.
+al.~\cite{arden2023riscv} found that full fences around every atomic access, in place of acquire and release, sometimes sped up a multi-producer or multi-consumer queue benchmark on a 2021 MacBook Pro with the M1 Pro chip, which they believed was due to its heavy data sharing.
 
-We contribute a measured reversal of the two constructs on the M4 between two sharing regimes, which holds when every timed pass lasts at least 200 ms; the finding that fencing only the publishing store reproduces the contended saving; and a boundary at 2 slots where the contended comparison changes sign again, with a cost step between 8 and 16 slots that padding nearly removes.
+We contribute a measured reversal of the two constructs, in one binary on the M4, between two sharing regimes, which holds when every timed pass lasts at least 200 ms; the finding that fencing only the publishing store reproduces the contended saving; and a boundary at 2 slots where the contended comparison changes sign again, with a cost step between 8 and 16 slots that padding nearly removes.
 
 \section{The Experiment}
 
@@ -140,22 +140,22 @@ from its direction. No correction for multiple comparisons is applied.
 
 In the contended regime the acquire-release arm costs 2.5766 times as many cycles per message as the fenced-store arm. In the resident regime the fenced-store arm costs 2.7008 times as many as the acquire-release arm. Each direction holds in 30 of 30 launches. We take each arm's median over the 30 launches, then divide; Section~\ref{sec:share} instead takes the median of per-launch ratios. These figures come from the registered 30-launch replication, \texttt{results/2026-11-21\_m4\_h77\_cycles.txt}.
 
-Fig.~\ref{fig:barrier} shows all five arms in both regimes from an earlier registered run, so its medians differ slightly from the replication's ratios. The two compared arms swap rank.
+Fig.~\ref{fig:barrier} shows all five arms in both regimes from the second replication (Section~\ref{sec:long}); the two compared arms swap rank.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{fig-barrier.pdf}
+\includegraphics[width=\columnwidth]{fig-barrier-h92.pdf}
 \caption{Cycles per message, log scale, for the four correct rings and the unordered
-reference in the contended and resident regimes: ten million messages per epoch, 30
-launches, each bar an arm's median over all 90 of its epochs. Drawn from
-\texttt{results/2026-11-17\_m4\_barrier.txt}.}
+reference in the contended and resident regimes: two hundred million messages per epoch,
+30 launches, each bar an arm's median over all 90 of its epochs. Drawn from
+\texttt{results/2026-12-15\_m4\_h92\_longepoch.txt}.}
 \label{fig:barrier}
 \end{figure}
 
 \subsection{The core clock}
 
-Between the two compared arms the core clock ratio, pooled over all epochs, is 1.0086 contended and 1.0611
-resident, far too small to produce the ratios above. In nanoseconds the ratios are 2.5238 and 2.5174, so the reversal holds in time. They come from a counter-free run on the same OS build, \texttt{results/2026-11-20\_m4\_barrier\_raw.txt}. The registered check that all five arms run within a factor of 1.15 of each other failed, at 1.1922, because the unordered arm's short contended epochs ran at 3.691\,GHz.
+Between the two compared arms the core clock ratio, pooled over all epochs of this run, is 1.0086 contended and 1.0611
+resident, far too small to produce the ratios above. In nanoseconds a counter-free run on the same OS build, \texttt{results/2026-11-20\_m4\_barrier\_raw.txt}, gives 2.5238 and 2.5174. The registered check that all five arms run within a factor of 1.15 of each other failed, at 1.1922, because the unordered arm's short contended epochs ran at 3.691\,GHz.
 
 \subsection{Every timed pass above 200 ms}
 \label{sec:long}
@@ -266,19 +266,19 @@ The counters cannot separate cause from consequence. Dirty-line writebacks per m
 \section{Limits}
 
 Every measurement comes from one machine: a MacBook Air with an M4, ten cores,
-macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between runs: Fig.~\ref{fig:barrier}, the run-length result and the first store-side shares come from 27.2, the ordering-strength sweep did not record its build, and everything else ran on 27.2.1. The sweeps over ordering strength, waiting, capacity and padding ran two million messages per epoch, so their epochs were shorter than 200 ms. Results files record the power state from 17 November, and every recorded state is AC; the run-length and padding runs lack it. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, and pairing inside a launch reduces that risk without removing it. The core clock we record need not set the speed of transfers between cores. We do not report how often the resident regime refreshes its private copy. One part can show that an effect exists and bound its size, not how common it is. A run on a non-Apple ARMv8 core is planned and will be reported
+macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between runs: the run-length result and the first store-side shares come from 27.2, the ordering-strength sweep did not record its build, and everything else ran on 27.2.1. The sweeps over ordering strength, waiting, capacity and padding ran two million messages per epoch, so their epochs were shorter than 200 ms. Results files record the power state from 17 November, and every recorded state is AC; the run-length and padding runs lack it. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, and pairing inside a launch reduces that risk without removing it. The core clock we record need not set the speed of transfers between cores. We do not report how often the resident regime refreshes its private copy. One part can show that an effect exists and bound its size, not how common it is. A run on a non-Apple ARMv8 core is planned and will be reported
 whatever its outcome.
 
 \section{Related Work}
 
 Formal models such as those of Alglave et al.~\cite{alglave2014herding} and
 Pulte et al.~\cite{pulte2018simplifying} say which executions ARMv8 allows.
-Under the Arm model in \texttt{herd7} 7.58, both arms forbid the consumer reading a stale message and forbid the producer overwriting a slot the consumer has not finished reading; a control without the producer's acquire, and without the branch that the ring's full check places before the slot write, allows the second. The tests are in the repository. The models settle correctness and leave cost open. Khayet and Morrison~\cite{khayet2026arm}
+Under the Arm model in \texttt{herd7} 7.58, both arms forbid the consumer reading a stale message and forbid the producer overwriting a slot the consumer has not finished reading; a control without the producer's acquire, and without the branch that the ring's full check places before the slot write, allows the second. The tests, in the repository, check the ring's pattern under the model, not the compiled code, and leave cost open. Khayet and Morrison~\cite{khayet2026arm}
 compare the M1 and M4 in their TSO mode against their native Arm mode and leave the cost of barriers and atomics under TSO to future work. An innocent setup choice can reverse a conclusion~\cite{mytkowicz2009wrong}, and on thermally adaptive chips short runs and runs of different lengths mislead benchmarks~\cite{emurian2014pitfalls}; the run-length result here is one instance.
 
 \section{Conclusion}
 
-On an Apple M4, a barrier followed by a plain store is cheaper than a store-release when two cores share the cursor line on every message. It is more expensive when each core keeps a private copy of the other's cursor, at ten million messages per epoch and with every epoch above 200 ms. Any recommendation about memory ordering on this
+On an Apple M4, in a 1024-slot ring, a barrier followed by a plain store is cheaper than a store-release when two cores share the cursor line on every message (at capacity 2 the order reverses, Table~\ref{tab:cap}). It is more expensive when each core keeps a private copy of the other's cursor, at ten million messages per epoch and with every epoch above 200 ms. Any recommendation about memory ordering on this
 machine needs to say which sharing regime, footprint and run length it assumes.
 
 \section*{Artifact}
@@ -286,7 +286,7 @@ machine needs to say which sharing regime, footprint and run length it assumes.
 Each prediction, with its thresholds, was committed before the run that tested it, and every verdict, refutations included, is recorded against it. The reversal was found in an exploratory run; both replications were registered before their data existed. A script fails if a decimal number here is neither in a results file nor declared as derived or cited. The code, all result files, the prediction table, the defect register and the
 checks are at \url{https://github.com/Nayan991111/titan-hft}. Release v1.2.1,
 which holds this paper's source, is archived under the all-versions DOI 10.5281/zenodo.24490480. The archive carries 334641 committed records
-across 58 results files and a defect register of 99 entries.
+across 58 results files and a defect register of 100 entries.
 
 \section*{Acknowledgment}
 
