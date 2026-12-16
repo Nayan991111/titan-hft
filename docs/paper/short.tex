@@ -154,7 +154,7 @@ reference in the contended and resident regimes: two hundred million messages pe
 
 \subsection{The core clock}
 
-Between the two compared arms the core clock ratio, pooled over all epochs of this run, is 1.0086 contended and 1.0611
+Between the two compared arms the core clock ratio, pooled over all epochs of the first replication, is 1.0086 contended and 1.0611
 resident, far too small to produce the ratios above. In nanoseconds a counter-free run on the same OS build, \texttt{results/2026-11-20\_m4\_barrier\_raw.txt}, gives 2.5238 and 2.5174. The registered check that all five arms run within a factor of 1.15 of each other failed, at 1.1922, because the unordered arm's short contended epochs ran at 3.691\,GHz.
 
 \subsection{Every timed pass above 200 ms}
@@ -165,7 +165,7 @@ An earlier registered test in this study found that the core clock follows how l
 \subsection{Fencing the store alone}
 \label{sec:share}
 
-Two reference arms place a barrier on one side only. Compare the contended saving from fencing the store alone with the saving from fencing both sides. As the median of per-launch ratios, this store-side share is 1.0702. A share above 1 means adding the load-side barrier gives part of the saving back, so shares are not additive. It meets the 0.70 threshold fixed before the run in 30 of 30 launches. The load-side share is 0.2797 and meets it in 0 of 30. That run's per-epoch records were not kept; the long replication's are, and give 1.0402, 30 of 30, and 0.3281, 0 of 30.
+Two reference arms place a barrier on one side only. Compare the contended saving from fencing the store alone with the saving from fencing both sides. In an earlier run, \texttt{results/2026-11-17\_m4\_barrier.txt}, this store-side share, as the median of per-launch ratios, is 1.0702. A share above 1 means adding the load-side barrier gives part of the saving back, so shares are not additive. It meets the 0.70 threshold fixed before the run in 30 of 30 launches. The load-side share is 0.2797 and meets it in 0 of 30. That run's per-epoch records were not kept; the long replication's are, and give 1.0402, 30 of 30, and 0.3281, 0 of 30.
 
 A third arm tests the load directly. Rust's sequentially consistent ordering
 loads with \texttt{ldar}, which is stronger than \texttt{ldapr}, and stores
@@ -286,7 +286,7 @@ machine needs to say which sharing regime, footprint and run length it assumes.
 Each prediction, with its thresholds, was committed before the run that tested it, and every verdict, refutations included, is recorded against it. The reversal was found in an exploratory run; both replications were registered before their data existed. A script fails if a decimal number here is neither in a results file nor declared as derived or cited. The code, all result files, the prediction table, the defect register and the
 checks are at \url{https://github.com/Nayan991111/titan-hft}. Release v1.2.1,
 which holds this paper's source, is archived under the all-versions DOI 10.5281/zenodo.24490480. The archive carries 334641 committed records
-across 58 results files and a defect register of 100 entries.
+across 58 results files and a defect register of 101 entries.
 
 \section*{Acknowledgment}
 

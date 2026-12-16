@@ -129,6 +129,8 @@ def parse_h92() -> dict[tuple[str, str], dict[str, float]]:
         if not line.startswith("bd "):
             continue
         kv = dict(t.split("=", 1) for t in line.split()[1:] if "=" in t)
+        if kv.get("cached") not in ("0", "1"):
+            sys.exit(f"parse_h92: a record has cached={kv.get('cached')!r} in {H92.name}")
         cfg = "cached" if kv["cached"] == "1" else "uncached"
         cells.setdefault((kv["order"], cfg), []).append(float(kv["msg_cycles"]))
     expected = {(a, c) for a in ARMS for c in ("uncached", "cached")}

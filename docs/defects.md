@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-16: one hundred closed, none partly closed, none open. One hundred entries in all.**
+**Status at 2026-12-16: 101 closed, none partly closed, none open. 101 entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3286,3 +3286,19 @@ number words up to ninety-nine and failed on this register's "one hundred",
 the third time its word list ran out on success; it now reads hundreds. The
 introduction stated the reversal twice and now states it once. No data
 changed.
+
+## D101. Moving Fig. 2 left two sentences pointing at the wrong run, or at none.
+
+**CLOSED 2026-12-16** A fourth independent audit of 3c7916c found no blocking
+finding and two that D100 caused. The clock paragraph said the ratios 1.0086
+and 1.0611 were pooled over all epochs "of this run"; once Fig. 2 came from
+H92 the nearest run named was the second replication, whose pair is 1.0436 and
+1.0857, so the sentence now says "of the first replication". The store-side
+shares 1.0702 and 0.2797 had been tied to results/2026-11-17_m4_barrier.txt
+only by the old Fig. 2 caption; with that caption gone no sentence named
+their source and "That run" pointed at nothing, so the sentence now names the
+file. The audit proposed calling it the first registered run; GitHub's push
+log does not show that run's registration on the remote before it (D85), so
+the paper says "an earlier run". The audit also noted that the new Fig. 2
+parser counted any value of cached other than 1 as contended; it now refuses
+any value other than 0 or 1. No data changed.
