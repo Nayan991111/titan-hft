@@ -65,7 +65,7 @@ probability. Both replications were registered, thresholds and analysis
 pushed, before their data existed. The second exists because the first ran
 its resident epochs for at most 64 ms, below the 200 ms this project had
 found the clock needs to settle; it lengthened every epoch twentyfold and
-changed nothing else. Sources:
+changed nothing else in the protocol. Sources:
 [`2026-11-21_m4_h77_cycles.txt`](results/2026-11-21_m4_h77_cycles.txt),
 recomputed by [`scripts/h77_verdicts.py`](scripts/h77_verdicts.py), and
 [`2026-12-15_m4_h92_longepoch.txt`](results/2026-12-15_m4_h92_longepoch.txt),
@@ -88,7 +88,7 @@ recomputed by [`scripts/h92_verdicts.py`](scripts/h92_verdicts.py).
   ([`2026-11-17_m4_barrier.txt`](results/2026-11-17_m4_barrier.txt), a run
   whose per-epoch records were not kept). The second replication's records
   give 1.0402, 30 of 30, and 0.3281, 0 of 30.
-* **The sweeps below ran 2,000,000 messages per epoch**, so their epochs were
+* **The ordering, capacity and padding sweeps below ran 2,000,000 messages per epoch**, so their epochs were
   shorter than 200 ms: their directions are measured, but not at the epoch
   lengths the clock needs to settle.
 * **Not the acquire.** Contended, at 2,000,000 messages, strengthening the load from
@@ -116,7 +116,8 @@ recomputed by [`scripts/h92_verdicts.py`](scripts/h92_verdicts.py).
 * **Model-checked in both directions.** Under the Arm model in herd7 7.58 both
   arms forbid the consumer reading a stale message and forbid the producer
   overwriting a slot the consumer has not finished reading; a control without
-  the producer's acquire allows the second ([`litmus/`](litmus)). That is the
+  the producer's acquire, and without the branch that the ring's full check
+  places before the slot write, allows the second ([`litmus/`](litmus)). That is the
   model, not a proof about the compiled code. The unordered reference arm never
   passes its checksum, 0 of 180 measured passes, so it is a reference and not
   a lower bound.
@@ -176,7 +177,7 @@ differently, a count in the text that the register it counts contradicts, an
 instruction named in the paper that the committed disassembly of the ring's
 resident entry points does not contain. Each
 was confirmed to fail on a deliberately broken input before it was trusted, and
-each names the entry in the register of 98 defects that motivated it. They
+each names the entry in the register of 99 defects that motivated it. They
 are run by hand before each push; no hook or CI job enforces that. CI runs the
 build, the tests, the benches and the audit.
 [`docs/gates.md`](docs/gates.md) documents them for adoption without the rest
@@ -199,7 +200,7 @@ adds a second contribution about method. Eight of the thresholds
 pre-registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
 fixes a threshold; it does not aim one.** It was written before the four-page
-paper and has not yet received that paper's text corrections (D93 to D98),
+paper and has not yet received that paper's text corrections (D93 to D99),
 nor the second replication;
 where the two differ, the four-page paper is current.
 
@@ -235,7 +236,7 @@ Each prediction is written as a row with its thresholds and its failure
 branch in [`docs/experiments.md`](docs/experiments.md), committed and pushed
 before the run that tests it. Every verdict, refutations included, is recorded
 against the row that made it. The reversal itself was found in an exploratory
-run; the replication reported above was registered before its data existed.
+run; both replications reported above were registered before their data existed.
 Errors found in the work are kept in [`docs/defects.md`](docs/defects.md)
 rather than silently corrected.
 
@@ -527,7 +528,7 @@ reader's light or dark theme.
 - [x] Final protocol: independent launches on wall power, 30 per configuration for the headline and 20 for the sweeps, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
 - [x] Paper written: 16 pages, 33 references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line. The footprint predicts H84's sign change without being shown to cause it, because padding also changes how many lines each message touches
-- [x] Four-page paper, corrected through D98, its PDF in the repository
+- [x] Four-page paper, corrected through D99, its PDF in the repository
 - [x] Second registered replication with every epoch at least 200 ms (H92)
 - [x] Slot-reuse direction model-checked in herd7 7.58
 - [ ] Four-page paper deposited as a preprint with its own DOI
@@ -597,9 +598,10 @@ scripts/census.sh --list                      # instructions emitted for each ri
   and optimization of ARM barriers.* PPoPP 2020. doi:10.1145/3332466.3374535
   (platforms where a store-release is not the cheaper construct)
 * B. Arden, Z. Susskind, B. Sweeney. *Adding explicit load-acquire and
-  store-release instructions to the RISC-V ISA.* arXiv:2302.03732 (dropping
-  acquire and release sometimes helped on an M1 MacBook Pro, attributed to
-  their benchmark's heavy data sharing)
+  store-release instructions to the RISC-V ISA.* arXiv:2302.03732 (emitting
+  full fences in place of acquire and release sometimes helped on a 2021
+  MacBook Pro with the M1 Pro chip, attributed to their benchmark's heavy
+  data sharing)
 * Y. Khayet, A. Morrison. *Arm Weak Memory Consistency on Apple Silicon:
   What Is It Good For?* ASPLOS 2026. Compares the M1 and M4 in TSO mode against
   their native Arm mode and leaves barriers and atomics under TSO to future

@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-15: ninety-eight closed, none partly closed, none open. Ninety-eight entries in all.**
+**Status at 2026-12-16: ninety-nine closed, none partly closed, none open. Ninety-nine entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3201,3 +3201,52 @@ check_record_lines requires a results file to carry its hypothesis's derived
 keys, so the H92 data commit pushed a file that fails that gate. The keys were
 appended in the next commit by h92_verdicts.py --emit, from the unchanged
 records, under a header saying so.
+
+## D99. D98 reversed a correct citation fix, and a second independent audit found wording still wider than the data.
+
+**CLOSED 2026-12-16** A second independent audit of f3c41a4, each finding
+checked against the committed records, the git history, GitHub's push log or
+the cited paper, found these. D98 said Arden et al. measured an M1 MacBook Pro
+and that "M1 Pro" was a different chip; their Section III-C names a 2021
+MacBook Pro with the M1 Pro chip, so D83, closed on 2026-12-07, was right and
+D98 undid it. Their finding was also understated: forcing the compiler to emit
+only full fences in place of acquire and release sometimes helped, the
+direction of this study's contended result, and the paper and README now say
+so. H92's verdict said the registration was on GitHub at 11:10, which is the
+registration commit's author time. GitHub's activity log records the push of
+824e12e at 11:48:09 IST; the run, which refuses to start unless GitHub's main
+holds the registration, ended at 12:49 after 52m 59s, so it began at about
+11:56, still after the push, and the verdict now says that. The paper and
+README said the slot-reuse control differs from the ring only by the
+producer's acquire; it also lacks the branch that the ring's full check places
+between the cursor load and the slot write, which the Arm model orders on its
+own, and the paper, the README and litmus/README.md now say so. No herd7
+output had been committed; a rerun of all eleven tests gave the verdicts in
+litmus/README.md and its raw output is committed as
+litmus/herd7-7.58-output.txt. The paper and README said H92 changed nothing
+else. Its binary was built from a later tree, in which the ring and barrier
+sources had changed in eleven commits (the generic slot, the SeqCst arm, the
+ordering probe), and its records carry three fields that H77's lack (cap,
+slot_bytes, slot_footprint), so H92's registration row is also wrong where it
+says "same record format". The arm order in every launch, the capacity of
+1024, the padding, the waiting strategy, the machine, the OS build, the
+compiler and the power state are the same, and every arm's median instructions
+per message agrees with H77's within 0.7 in both regimes, so the claim is now
+limited to the protocol. The paper said the contended result does not depend
+on the waiting strategy, while the ratio moves from 0.3849 to 0.4532; it now
+says the fenced-store arm is cheaper under all four. The paper said the
+earlier test "required" every epoch to last 200 ms; H68 registered no such
+rule, and its verdict set it as the check for later runs, which the paper now
+says. CITATION.cff did not say the checks are run by hand. The README still
+spoke of one registered replication where there are two, and said every sweep
+below ran 2,000,000 messages where the run-length item did not. The derived
+lines appended to the H92 file under D98 use two estimators that share a
+naming pattern: h92_arm values are the median over launches of each launch's
+median, as the H92 verdicts are, while h77_arm values in the H77 file are the
+pooled median over epochs, as Table I is; the header's "these lines carry the
+same values" refers to the verdict lines, and the h92_arm values appear in no
+prose. The audit also read the run-length file's header as contradicting
+itself, "AC power confirmed by pmset" above "POWER : not recorded"; it does
+not, because the first line is the author's note and the second says the
+harness did not capture the state, the distinction the README draws for every
+file before 17 November. No data changed.

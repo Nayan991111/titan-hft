@@ -6,7 +6,9 @@ compares, one test per arm in each direction. The producer to consumer
 hand-off: the producer writes a slot and publishes its cursor, and the
 consumer reads the cursor and then the slot. Slot reuse: the consumer reads a
 slot and publishes its cursor, and the producer reads that cursor and then
-overwrites the slot. A fifth drops the producer's acquire as a control. The
+overwrites the slot. A fifth drops the producer's acquire as a control; it
+also lacks the branch that the ring's full check places between the cursor
+load and the slot write, which the Arm model would order on its own. The
 other six are the classic shapes, kept as controls.
 
 The instruction census in the paper records `stlr` and `ldapr` on the
@@ -44,7 +46,8 @@ What the Arm model (`herd7` 7.58) says about each final condition:
 
 Every verdict above was produced by `herd7` 7.58 on 2026-12-15 on the M4:
 `Never` for each forbidden test and `Sometimes` for each allowed one. The
-four-page paper cites the four ring tests.
+four-page paper cites the four ring tests and the control. A rerun on 2026-12-16 gave the same verdicts; its raw output is in
+[`herd7-7.58-output.txt`](herd7-7.58-output.txt).
 
 ## Running them on macOS
 
