@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-16: 101 closed, none partly closed, none open. 101 entries in all.**
+**Status at 2026-12-17: 102 closed, none partly closed, none open. 102 entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3302,3 +3302,22 @@ log does not show that run's registration on the remote before it (D85), so
 the paper says "an earlier run". The audit also noted that the new Fig. 2
 parser counted any value of cached other than 1 as contended; it now refuses
 any value other than 0 or 1. No data changed.
+
+## D102. The README required Docker to be quit before a run, and nothing checked it.
+
+**CLOSED 2026-12-17** The README tells the operator to quit powermetrics,
+Instruments and Docker and to run on wall power. The run scripts record the
+power state at both ends, but none checked for the other three. On 2026-12-17,
+opening Docker Desktop started six containers by themselves, through their
+restart policies, one of them in a restart loop. The operator's practice was to
+keep Docker quit during runs, but no results file records whether any process
+other than the harness was running, so whether a registered run overlapped
+with that load cannot be shown either way. Every comparison in the paper pairs
+the arms within a launch, which a load steady across a launch would not flip,
+and the headline holds in 30 of 30 launches in both replications; that bounds
+the risk and does not remove it. The containers' restart policies are now off,
+and scripts/preflight.sh, to be run before any new measurement, refuses to start
+while Docker, powermetrics or Instruments is running or the Mac is on battery,
+and prints the OS build, the command line tools, clang, the linker, rustc and
+the load average for the results header. The registered run scripts are
+unchanged, so the runs they record are unchanged. No data changed.
