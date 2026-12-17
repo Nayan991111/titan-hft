@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-17: 102 closed, none partly closed, none open. 102 entries in all.**
+**Status at 2026-12-17: 103 closed, none partly closed, none open. 103 entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3321,3 +3321,26 @@ while Docker, powermetrics or Instruments is running or the Mac is on battery,
 and prints the OS build, the command line tools, clang, the linker, rustc and
 the load average for the results header. The registered run scripts are
 unchanged, so the runs they record are unchanged. No data changed.
+
+## D103. D102 understated what the results files record and overstated what the pairing protects.
+
+**CLOSED 2026-12-17** A sixth independent audit of 1f1c2bf, each finding
+checked against the results files and the records, found these. D102 said no
+results file records whether any other process was running. Eighteen M4
+results files from 2026-11-11 to 2026-11-17, the first store-side run among
+them, state that Docker was quit, in the operator's words rather than by a
+check; the files from 2026-11-20 on, H76, H77 and H92 among them, say nothing.
+Every record of those three carries the harness's involuntary context switches,
+which show preemption of its own threads but not a load on other cores that
+competes only for the shared cache, memory or heat. D102 also said every
+comparison in the paper pairs the arms within a launch. Only the win counts are
+paired; the ratios divide medians, and a load steady across a launch can slow
+the two arms unequally. What bounds the risk is the margin: in every launch of
+both replications one arm of the compared pair costs more than twice the other,
+the smallest per-launch ratio being 2.0914 in H77 (contended, launch 1, the
+launch with that run's most involuntary switches, 505) and 2.4508 in H92
+(contended). The paper's Limits sentence now names other running processes
+beside the core type. The README said preflight prints the toolchain for the
+results header; nothing writes it there and it checks once, at the start, so
+the README now says its output is to be copied into the header. D102 stays as
+written. No data changed.

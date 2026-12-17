@@ -266,7 +266,7 @@ The counters cannot separate cause from consequence. Dirty-line writebacks per m
 \section{Limits}
 
 Every measurement comes from one machine: a MacBook Air with an M4, ten cores,
-macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between runs: the run-length result and the first store-side shares come from 27.2, the ordering-strength sweep did not record its build, and everything else ran on 27.2.1. The sweeps over ordering strength, waiting, capacity and padding ran two million messages per epoch, so their epochs were shorter than 200 ms. Results files record the power state from 17 November, and every recorded state is AC; the run-length and padding runs lack it. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, and pairing inside a launch reduces that risk without removing it. The core clock we record need not set the speed of transfers between cores. We do not report how often the resident regime refreshes its private copy. One part can show that an effect exists and bound its size, not how common it is. A run on a non-Apple ARMv8 core is planned and will be reported
+macOS 27.2 and 27.2.1, and one compiler, \texttt{rustc} 1.92.0. The system updated from 27.2 to 27.2.1 between runs: the run-length result and the first store-side shares come from 27.2, the ordering-strength sweep did not record its build, and everything else ran on 27.2.1. The sweeps over ordering strength, waiting, capacity and padding ran two million messages per epoch, so their epochs were shorter than 200 ms. Results files record the power state from 17 November, and every recorded state is AC; the run-length and padding runs lack it. Threads run at the highest quality-of-service class, which macOS normally schedules on performance cores. The core type is neither pinned nor logged per epoch, nor are other running processes, and pairing inside a launch reduces both risks without removing them. The core clock we record need not set the speed of transfers between cores. We do not report how often the resident regime refreshes its private copy. One part can show that an effect exists and bound its size, not how common it is. A run on a non-Apple ARMv8 core is planned and will be reported
 whatever its outcome.
 
 \section{Related Work}
@@ -286,7 +286,7 @@ machine needs to say which sharing regime, footprint and run length it assumes.
 Each prediction, with its thresholds, was committed before the run that tested it, and every verdict, refutations included, is recorded against it. The reversal was found in an exploratory run; both replications were registered before their data existed. A script fails if a decimal number here is neither in a results file nor declared as derived or cited. The code, all result files, the prediction table, the defect register and the
 checks are at \url{https://github.com/Nayan991111/titan-hft}. Release v1.2.1,
 which holds this paper's source, is archived under the all-versions DOI 10.5281/zenodo.24490480. The archive carries 334641 committed records
-across 58 results files and a defect register of 102 entries.
+across 58 results files and a defect register of 103 entries.
 
 \section*{Acknowledgment}
 
