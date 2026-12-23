@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-17: 103 closed, none partly closed, none open. 103 entries in all.**
+**Status at 2026-12-23: 104 closed, none partly closed, none open. 104 entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3153,6 +3153,10 @@ includes or if any input has changed since. The paper citation in the README
 cites the PDF, and the software citation drops a version number that has not
 been released. No data changed.
 
+Update 2026-12-22. The Zenodo draft was discarded unpublished, and
+10.5281/zenodo.25152124 does not resolve. The number was never registered and
+names no record. Nothing in this repository cites it except this entry.
+
 ## D98. An outside audit found the headline's resident half measured in short epochs, a failed registered check unreported, and wording wider than the data.
 
 **CLOSED 2026-12-15** A four-reviewer audit of fbab700, each finding then
@@ -3344,3 +3348,41 @@ beside the core type. The README said preflight prints the toolchain for the
 results header; nothing writes it there and it checks once, at the start, so
 the README now says its output is to be copied into the header. D102 stays as
 written. No data changed.
+
+## D104. The Docker check named no process, gave the wrong advice once Docker Desktop was quit, and depended on a helper's arguments to see it.
+
+**CLOSED 2026-12-23** The v1.2.1 release gate ran scripts/preflight.sh against
+Docker Desktop on 2026-12-19 and 2026-12-20. After Docker Desktop was quit, its
+docker-agent helper, run from
+/Applications/Docker.app/Contents/Resources/cli-plugins/, was still running 120 s
+later, and under the same process ID when the next check ran on 2026-12-20.
+The preflight refused, which was right, but only because that helper's arguments
+name a socket and a data folder under Library/Containers/com.docker.docker. Its
+program path does not contain com.docker, so a Docker process whose arguments
+named neither would have passed. The refusal also told the operator to quit
+Docker Desktop, which was already quit, and did not say which process it had
+found. Those arguments also carry a client identifier and the home folder's
+path, so a refusal that printed them would have put both into any terminal
+record copied into this repository. The check now matches com.docker or a path
+inside Docker.app, names each match by its process ID and program name only,
+never by its arguments, and says to quit Docker Desktop and then stop any
+process it lists. Against mock processes, one that shows only a path inside
+Docker.app is now refused where v1.2.1 passed it, and no refusal prints an
+argument.
+On the measuring machine on 2026-12-23, the same held. With Docker Desktop
+running, the refusal named its processes by process ID and program name and
+printed no argument. A stand-in named docker-agent, started from a folder inside
+a Docker.app path with a com.docker socket path, the home folder's path and a
+placeholder client identifier as its arguments, was refused the same way, and
+none of those arguments was printed. A stand-in found only by its Docker.app
+path was refused, and the v1.2.1 check passed it. With all of them stopped and
+on wall power, the preflight passed.
+The same day, 120 s after Docker Desktop had quit, no docker-agent process was left, so the helper does not always outlive Quit.
+Three limits stay, stated here rather than checked. Other container runtimes are
+not detected and must be quit by hand. Any process whose arguments mention
+com.docker, an editor or a tail started on a file in that folder for instance,
+causes a refusal, which is the safe direction. The load average and, from this
+entry on, the Low Power Mode setting are printed on every run, and neither stops
+one. Low Power Mode was recorded once before, as 0, in
+results/2026-11-17_m4_barrier.txt, and in none of the 27 M4 results files after
+it. No data changed.

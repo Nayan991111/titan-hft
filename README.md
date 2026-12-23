@@ -139,8 +139,8 @@ recomputed by [`scripts/h92_verdicts.py`](scripts/h92_verdicts.py).
 An Apple silicon Mac with Rust 1.92 or later. The counters need root. Quit
 `powermetrics`, Instruments and Docker first, and run on wall power;
 [`scripts/preflight.sh`](scripts/preflight.sh) refuses to start unless all four
-hold, and prints the toolchain and load average to copy into the results
-header (D102, D103).
+hold, and prints the toolchain, the load average and the Low Power Mode
+setting to copy into the results header (D102 to D104).
 
 ```sh
 git clone https://github.com/Nayan991111/titan-hft && cd titan-hft
@@ -180,7 +180,7 @@ differently, a count in the text that the register it counts contradicts, an
 instruction named in the paper that the committed disassembly of the ring's
 resident entry points does not contain. Each
 was confirmed to fail on a deliberately broken input before it was trusted, and
-each names the entry in the register of 103 defects that motivated it. They
+each names the entry in the register of 104 defects that motivated it. They
 are run by hand before each push; no hook or CI job enforces that. CI runs the
 build, the tests, the benches and the audit.
 [`docs/gates.md`](docs/gates.md) documents them for adoption without the rest
@@ -230,7 +230,8 @@ where the two differ, the four-page paper is current.
 ```
 
 The software DOI resolves to the latest release; each release also has its
-own. [`CITATION.cff`](CITATION.cff) drives GitHub's *Cite this repository*
+own. Release v1.2.1 is
+[10.5281/zenodo.25472352](https://doi.org/10.5281/zenodo.25472352). [`CITATION.cff`](CITATION.cff) drives GitHub's *Cite this repository*
 button.
 
 ## How the study was run
@@ -531,7 +532,7 @@ reader's light or dark theme.
 - [x] Final protocol: independent launches on wall power, 30 per configuration for the headline and 20 for the sweeps, one reproduction script (`scripts/reproduce_paper_artifacts.sh`), archived results, eleven automated checks that refuse a manuscript disagreeing with its own data
 - [x] Paper written: 16 pages, 33 references, archived under [10.5281/zenodo.24490480](https://doi.org/10.5281/zenodo.24490480)
 - [x] Which property of the ring governs the sign change: the number of slots, the bytes they occupy, or how far the producer runs ahead (H85). **The bytes.** The registered discriminator was refuted, and the refutation is what settled it: the break is absent when the slot is padded so the footprint is large at both capacities, and present when the same capacity step crosses one 128-byte line. The footprint predicts H84's sign change without being shown to cause it, because padding also changes how many lines each message touches
-- [x] Four-page paper, corrected through D103, its PDF in the repository
+- [x] Four-page paper, corrected through D104, its PDF in the repository
 - [x] Second registered replication with every epoch at least 200 ms (H92)
 - [x] Slot-reuse direction model-checked in herd7 7.58
 - [ ] Four-page paper deposited as a preprint with its own DOI
