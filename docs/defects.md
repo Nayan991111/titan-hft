@@ -13,7 +13,7 @@ agrees. Semantic checks ask whether the number is the right number for the
 claim it supports. Every gate built here before 2026-11-20 was mechanical.
 The Fano defect below passed all of them.
 
-**Status at 2026-12-23: 104 closed, none partly closed, none open. 104 entries in all.**
+**Status at 2026-12-24: 105 closed, none partly closed, none open. 105 entries in all.**
 D4 and D8 were each partly closed first and fully closed later, and both
 entries record that order. D5, D6 and D7 were each partly misdiagnosed and
 every entry carries its correction.
@@ -3386,3 +3386,14 @@ entry on, the Low Power Mode setting are printed on every run, and neither stops
 one. Low Power Mode was recorded once before, as 0, in
 results/2026-11-17_m4_barrier.txt, and in none of the 27 M4 results files after
 it. No data changed.
+
+## D105. D104 said Low Power Mode had been recorded once before; twenty-five results files record it.
+
+**CLOSED 2026-12-24** An independent audit of a08e062 found that D104 says Low
+Power Mode was recorded once before, as 0, in results/2026-11-17_m4_barrier.txt.
+Twenty-five results files record it. Of the 26 M4 results files up to and
+including that one, all dated 2026-11-11 to 2026-11-17, 25 state the setting,
+each as off or 0; results/2026-11-15_m4_conditioned_impact.txt says its power
+state was not recorded. D104's other count holds: none of the 27 M4 results
+files after results/2026-11-17_m4_barrier.txt states it. No other file in the
+repository repeats the wrong count. D104 stays as written. No data changed.
