@@ -20,8 +20,8 @@ authors:
 doi: "10.5281/zenodo.24490480"
 repository-code: "https://github.com/Nayan991111/titan-hft"
 license: MIT
-version: 1.2.1
-date-released: 2026-12-20
+version: 1.2.2
+date-released: 2026-12-24
 keywords:
   - performance measurement
   - Apple silicon
