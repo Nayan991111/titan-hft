@@ -500,7 +500,7 @@ def fig_hypotheses():
     cw, ch, gx, gy, x0, y0 = 64, 54, 6, 8, 28, 122
     nrows = (len(rows) + cols - 1) // cols
     H = y0 + nrows * (ch + gy) + 34
-    b = [text(28, 38, "Every prediction is committed before the run that tests it", size=17, weight=600),
+    b = [text(28, 38, "Every hypothesis keeps its thresholds and its verdict", size=17, weight=600),
          text(28, 60, f"{len(rows)} hypotheses so far: {counts.get('good', 0)} supported, "
               f"{counts.get('bad', 0)} refuted or not supported, {counts.get('warn', 0)} mixed or invalid, "
               f"{counts.get('none', 0)} pending; failures stay in the log.", "t2", 13),
@@ -548,7 +548,7 @@ def fig_hypotheses():
                       9.5 if len(lab) > 12 else 10.5, "middle"))
     b.append(text(W - 28, H - 14, "Source: docs/experiments.md", "t3", 11, "end"))
     desc = "; ".join(f"{h} {status_class(s)[1]}" for h, s in rows)
-    return svg(W, H, b, "Pre-registered hypotheses", desc)
+    return svg(W, H, b, "Registered hypotheses", desc)
 
 
 def pipeline_rows():

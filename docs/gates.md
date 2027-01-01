@@ -30,7 +30,7 @@ for g in scripts/check_*.py; do python3 -I "$g" || break; done
 | `check_power_lines.py` | a results file that does not state its power condition, and a register row claiming a power state no run it cites recorded | D12, D26 |
 | `check_figure_claims.py` | a figure asserting a number that an independent recomputation from the records does not produce | |
 | `check_paper_figures.py` | an embedded figure that is missing, carries a Type 3 font, quotes a number absent from the results file its caption names, or no longer matches the records it draws; a committed four-page PDF whose `short.tex`, `short.bbl` or figures changed after it was built | D7, D17, D34, D35, D36, D97 |
-| `check_figures_deterministic.py` | a figure that is a function of when or where it was built rather than of its data | D7 |
+| `check_figures_deterministic.py` | a figure that is a function of when or where it was built rather than of its data, or an SVG edited by hand instead of drawn by its generator | D7 |
 | `check_instruction_claims.py` | an instruction the manuscript names that the compiler does not emit, checked against a committed disassembly census | D11, D15, D18 |
 | `check_dashes.py` | an em dash or en dash anywhere the authors wrote, including after BibTeX rewrites it into the bibliography | |
 | `check_authorship.py` | a commit whose author and committer differ from the declared one, a tooling trailer, or a generated-prose marker in a tracked file | |
@@ -46,14 +46,16 @@ one to be either present in `results/`, declared as an expression over numbers
 that are, or attributed to a citation. Percentages are declared separately
 because a percentage is a claim about a denominator.
 
-**A threshold must name the cells it is evaluated on.** Six pre-registered
-thresholds in this project were precise, checkable, fixed before the data
-existed, and not tests of the claims they were written for: one scoped over five
+**A threshold must name the cells it is evaluated on.** Eight registered
+thresholds in this project were precise, checkable, committed before their data
+by the commit dates, and not tests of the claims they were written for: one scoped over five
 arms when the claim concerned a pair, one over an absolute when the claim
 concerned a composition, one against the thread that does not execute the
 instruction under test, one guard wider than the comparison it guarded, one
-normalising a quantity by the thing under comparison, and one cross-checking two
-counters whose definitions had not been read side by side. Pre-registration
+normalising a quantity by the thing under comparison, one cross-checking two
+counters whose definitions had not been read side by side, one placed on a
+single cell when the claim covered every cell, and one comparing the size of a
+spread when the claim concerned its order. Pre-registration
 stops a threshold moving. It does not stop it pointing elsewhere.
 
 **A check that spans two machines compares the quantity under claim and nothing

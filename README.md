@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>When a Barrier Is Cheaper Than a Release Store: Inter-Core Message Passing on an Apple M4</b><br>
-  A cycle-level measurement study in Rust. Predictions are committed before their data,<br>
+  A cycle-level measurement study in Rust. Both replications behind the headline were registered on GitHub before they ran,<br>
   and a script refuses the paper if a decimal number in it cannot be traced to a committed file.
 </p>
 
@@ -62,7 +62,7 @@ divides each arm's median over the 30 launches. Every row is an exact
 two-sided sign test over launches at p = 1.86e-9; launches run in sequence on
 one machine, so that is read as a count of agreement, not a calibrated
 probability. Both replications were registered, thresholds and analysis
-pushed, before their data existed. The second exists because the first ran
+pushed, before they ran, by GitHub's own push record. The second exists because the first ran
 its resident epochs for at most 64 ms, below the 200 ms this project had
 found the clock needs to settle; it lengthened every epoch twentyfold and
 changed nothing else in the protocol. Sources:
@@ -200,7 +200,7 @@ published.
 Source [`docs/paper/main.tex`](docs/paper/main.tex), built by
 `bash docs/paper/build.sh`. It reports the same measurements at length and
 adds a second contribution about method. Eight of the thresholds
-pre-registered for this study were precise, checkable, honoured exactly as
+registered for this study were precise, checkable, honoured exactly as
 written, and not tests of the claims they were written for. **Pre-registration
 fixes a threshold; it does not aim one.** It was written before the four-page
 paper and has not yet received that paper's text corrections (D93 to D103),
@@ -237,10 +237,19 @@ button.
 ## How the study was run
 
 Each prediction is written as a row with its thresholds and its failure
-branch in [`docs/experiments.md`](docs/experiments.md), committed and pushed
-before the run that tests it. Every verdict, refutations included, is recorded
-against the row that made it. The reversal itself was found in an exploratory
-run; both replications reported above were registered before their data existed.
+branch in [`docs/experiments.md`](docs/experiments.md), and every verdict,
+refutations included, is recorded against the row that made it. Of the 98 rows,
+83 were committed while still unrun. The first 15 (H1 to H13, with H1b and H3b)
+entered the register with their verdicts, so nothing shows that they came
+first. H93 and H94 have not run yet; for 68 of the other 81, GitHub's push
+record shows the row before its data file
+([`docs/registration-times.tsv`](docs/registration-times.tsv)). For 13 (H71,
+H72, H79 to H84, H86 to H90) row and data reached GitHub in one push, and for
+H71, H79, H82, H88 and H89 that first copy already held the verdict; there the
+order rests on commit dates, which the author's machine sets. The reversal
+itself was found in an exploratory run. Its two replications, H77 and H92,
+began at least 16 and 7 minutes after their rows had reached GitHub, by the
+push record and the times their results files state.
 Errors found in the work are kept in [`docs/defects.md`](docs/defects.md)
 rather than silently corrected.
 
@@ -269,11 +278,11 @@ rather than silently corrected.
 | Thread placement | macOS has no hard affinity on Apple silicon (`THREAD_AFFINITY_POLICY` returns `KERN_NOT_SUPPORTED`). Threads are steered with QoS classes; involuntary context switches are counted per epoch. |
 | Memory | Hot data sits in page-aligned, pre-faulted, `mlock`ed 16 KiB pages. A counting global allocator checks that measured regions allocate nothing. |
 | Correctness of what is timed | Differential tests against a reference book after every message; mutation checks (removing backward-shift deletion, off-by-one in wrap-around or binary search, dropping empty levels) make the tests fail; the `full` and `direct` stages must emit identical orders or the run aborts. |
-| Bias control | Stage order rotates between epochs; hypotheses are committed before the runs; failed predictions stay in the log with their verdicts. |
+| Bias control | Stage order rotates between epochs; thresholds are written down before a run, and [How the study was run](#how-the-study-was-run) says for which rows an outside record shows it; failed predictions stay in the log with their verdicts. |
 | Statistics | Every hypothesis from H56 onward is decided by an **exact two-sided sign test across independent launches**, which assumes only that launches are exchangeable and makes no distributional assumption about latency; the count of agreeing launches is reported with each result, so a reader can apply whatever correction they prefer. No family-wise correction is applied across the register, and a marginal row should be read as one test among many. The earlier `PRELIMINARY PROTOCOL:` rows, which compare epochs inside one process rather than launches, use per-epoch medians, bootstrap 95% CI, two-sided Mann-Whitney U (exact when there are no ties) and Cliff's delta ([`scripts/analyze.py`](scripts/analyze.py), standard library only). |
 
 <p align="center">
-  <img src="docs/figures/hypotheses.svg" alt="Grid of the pre-registered hypotheses with their status: supported, refuted or not supported, inconclusive, pending." width="100%">
+  <img src="docs/figures/hypotheses.svg" alt="Grid of the registered hypotheses with their status: supported, refuted or not supported, inconclusive, pending." width="100%">
 </p>
 
 ## Also measured in this repository
@@ -303,7 +312,8 @@ points agree it has gone by p99.9.
 This was **predicted before it was measured**. H70 found the effect after the
 fact, which is the weakest standing a result can have. H72 stated it as a
 number in advance, at a rate chosen by measurement rather than guesswork, and
-the registration is committed to git before the data exists. All three parts of
+its row was committed before its data; both reached GitHub in one push, so that
+order rests on commit dates. All three parts of
 the prediction held at all three wait strategies, and the effect came in larger
 than predicted.
 
@@ -351,8 +361,8 @@ Titan answers both questions with hardware performance counters (PMU)
 rather than wall-clock timers. Every result is checked by construction: the
 order book is verified against an independent reference book after every
 message of a real NASDAQ trading day, hot paths are checked to allocate
-nothing, and each hypothesis is committed to
-[`docs/experiments.md`](docs/experiments.md) before the run that tests it.
+nothing, and each hypothesis is a row in
+[`docs/experiments.md`](docs/experiments.md) with its thresholds and its verdict.
 
 <p align="center">
   <img src="docs/figures/t2t-path.svg" alt="The measured trading path: ITCH feed, ingress ring, decode, L3 order book, signal, egress ring, gateway. Full path 135 cycles per message on a real NASDAQ BX day." width="100%">

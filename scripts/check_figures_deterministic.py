@@ -18,6 +18,11 @@ docs/defects.md D7.
 
 The committed figures are the ones produced on the measurement machine.
 
+The SVG figures are the exception: this repository's own code writes them as
+text, with no font and no library in between, so there the committed bytes must
+be what the generator draws, on every machine. Without that an edit made by hand
+in the SVG passes and is lost at the next redraw.
+
 Usage:
     python3 -I scripts/check_figures_deterministic.py
 """
@@ -39,8 +44,8 @@ def digests():
             for p in sorted(FIGS.iterdir()) if p.is_file()}
 
 
-def regenerate():
-    for g in GENERATORS:
+def regenerate(generators):
+    for g in generators:
         script = ROOT / "scripts" / g
         if not script.exists():
             continue
@@ -52,23 +57,25 @@ def regenerate():
 
 
 def main():
+    generators = GENERATORS
     try:
         import matplotlib  # noqa: F401
     except ImportError:
-        print("SKIP: matplotlib is not installed, so the PDF figures cannot be checked here")
-        return 0
+        print("SKIP: matplotlib is not installed, so the PDF figures cannot be checked here, only the SVG figures")
+        generators = GENERATORS[1:]
 
+    committed = digests()
     backup = Path(tempfile.mkdtemp())
     for p in FIGS.iterdir():
         if p.is_file():
             shutil.copy2(p, backup / p.name)
     try:
-        err = regenerate()
+        err = regenerate(generators)
         if err:
             print("FAIL: " + err)
             return 1
         first = digests()
-        err = regenerate()
+        err = regenerate(generators)
         if err:
             print("FAIL: " + err)
             return 1
@@ -85,7 +92,14 @@ def main():
             print(f"  {k}")
         print("A figure that changes without its data changing cannot be trusted to show it.")
         return 1
-    print(f"PASS: {len(first)} figures are identical across two regenerations on this machine")
+    stale = sorted(k for k in first if k.endswith(".svg") and first[k] != committed.get(k))
+    if stale:
+        print(f"FAIL: {len(stale)} committed SVG figure(s) are not what their generator draws: " + ", ".join(stale))
+        print("Change the generator, run it, and commit what it writes.")
+        return 1
+    svg = sum(k.endswith(".svg") for k in first)
+    print(f"PASS: {len(first) if generators is GENERATORS else svg} figures are identical across two regenerations "
+          f"on this machine, and the {svg} SVG figures are what their generators draw")
     return 0
 
 

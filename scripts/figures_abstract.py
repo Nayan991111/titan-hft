@@ -20,6 +20,7 @@ from figures import hypotheses, status_class, status_parts  # noqa: E402
 from check_record_lines import PREFIXES, KV  # noqa: E402
 
 DOC = ROOT / "docs" / "experiments.md"
+EARLY = 15   # H1 to H13, with H1b and H3b; see docs/registration-times.tsv
 
 
 def facts():
@@ -41,9 +42,10 @@ def facts():
     cl = ratio_curve(d72, "hawkes_0.8", "hawkes_0.0", "spin")
     best["clust"] = next(r for r in cl if abs(r[0] - q999) < 1e-9)
 
-    # The register holds two kinds of row. H rows were registered before their
-    # data existed; E rows are exploratory and say so in their own text. Only
-    # H rows are pre-registered hypotheses, so only they are counted as such.
+    # The register holds two kinds of row. H rows are registered hypotheses; E
+    # rows are exploratory and say so in their own text. Only H rows are
+    # counted here. The first EARLY of them entered the register with their
+    # verdicts; every later one was committed while still unrun.
     # The verdict of a row is read from its Status column by the same parser
     # that draws hypotheses.svg, never from a verdict word anywhere in the row:
     # evidence and notes mention words like "refuted" and "failed" in passing,
@@ -63,6 +65,7 @@ def facts():
             if ln.split(" ", 1)[0] in PREFIXES and KV.search(ln):
                 recs += 1
     best["rows"], best["verdicted"], best["ref"], best["recs"] = rows, verdicted, refuted_rows, recs
+    best["unrun"] = rows - EARLY
     return best
 
 
@@ -95,12 +98,13 @@ def fig_abstract(F):
              "Graphical abstract: arrival timing dominates arrival clustering",
              f"At a fixed mean rate a random schedule costs {F[('7M','spin')][1]:.2f} times a periodic one "
              f"at the 98th percentile, 30 of 30 launches; clustering costs {F['clust'][1]:.2f} times at p99.9. "
-             f"{F['rows']} pre-registered hypotheses, {F['ref']} of them recording a refutation, "
+             f"{F['rows']} registered hypotheses, {F['ref']} of them recording a refutation, "
              f"{F['recs']:,} measured records, one Apple M4.")
     o.append(f'<text class="t1" x="40" y="38" font-size="19" font-weight="500">'
              'When a message arrives matters more than whether messages bunch</text>')
     o.append(f'<text class="t3" x="40" y="60" font-size="12.5">'
-             'Pre-registered measurement on one Apple M4 performance core. Thresholds committed to git before each run.</text>')
+             'One Apple M4 performance core. Every hypothesis has a row with its thresholds; '
+             f'{F["unrun"]} of the {F["rows"]} rows were committed while still unrun.</text>')
 
     cw, gap, x0, cy, ch = 288, 28, 40, 84, 196
     cols = [
@@ -130,7 +134,7 @@ def fig_abstract(F):
             "nearly free, and both effects have",
             "vanished by p99.9.",
             "",
-            "The large effect was PREDICTED."]),
+            "Predicted in H72, by commit dates."]),
     ]
     for i, (title, accent, lines) in enumerate(cols):
         x = x0 + i * (cw + gap)
@@ -174,7 +178,7 @@ def fig_abstract(F):
     o.append(f'<text class="t3" x="{sx}" y="{sy-5}" font-size="10.5">ratio across the whole survival curve</text>')
 
     o.append(f'<text class="t3" x="{x0+700}" y="{ry+54}" font-size="11.5">'
-             f'{F["rows"]} pre-registered</text>')
+             f'{F["rows"]} registered</text>')
     o.append(f'<text class="t3" x="{x0+700}" y="{ry+70}" font-size="11.5">'
              f'hypotheses; {F["ref"]} record</text>')
     o.append(f'<text class="t3" x="{x0+700}" y="{ry+86}" font-size="11.5">'
@@ -191,13 +195,15 @@ def fig_method(F):
     W, H = 980, 430
     o = head(W, H, "mt", "md",
              "How one hypothesis is tested in this project",
-             "Thresholds are committed to git before the run. Capacity is measured, then the rate is read off it. "
+             f"The thresholds go into a row; {F['unrun']} of the {F['rows']} rows were committed while still unrun. "
+             "Capacity is measured, then the rate is read off it. "
              "Thirty independent launches, three epochs each, median within launch, paired sign test across launches. "
              "A saturated run is excluded by the instrument, and a missed threshold is published as refuted.")
     o.append(f'<text class="t1" x="40" y="36" font-size="18" font-weight="500">'
              'How one hypothesis is tested, and why a failed prediction still gets published</text>')
     o.append(f'<text class="t3" x="40" y="57" font-size="12.5">'
-             'The order is the point. Every threshold is in a commit that precedes the data it judges.</text>')
+             f'The order is the point: {F["unrun"]} of the {F["rows"]} rows were committed while still unrun; '
+             f'the first {EARLY} came with their verdicts.</text>')
 
     bw, bh, by = 148, 74, 92
     xs = [40, 40 + 178, 40 + 356, 40 + 534, 40 + 712]

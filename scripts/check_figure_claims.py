@@ -193,8 +193,8 @@ def main():
              f"{refuted} of them recording a refutation, from {recs:,} measured records")
     if claim not in method:
         problems.append(f"fig-method.svg does not state: {claim}")
-    if f"{rows} pre-registered" not in abstract or f"hypotheses; {refuted} record" not in abstract:
-        problems.append(f"fig-abstract.svg does not state '{rows} pre-registered hypotheses; {refuted} record a refutation'")
+    if f"{rows} registered" not in abstract or f"hypotheses; {refuted} record" not in abstract:
+        problems.append(f"fig-abstract.svg does not state '{rows} registered hypotheses; {refuted} record a refutation'")
 
     # hypotheses.svg is on the repository's front page and was not covered by
     # any check. It sat at 76 hypotheses with 24 pending while the register

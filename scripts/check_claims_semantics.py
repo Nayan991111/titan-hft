@@ -37,7 +37,7 @@ def main():
     rows = re.findall(r"^\| ([HE]\d+[a-c]?) \|", doc, re.M)
     h = sum(1 for r in rows if r.startswith("H"))
     e = sum(1 for r in rows if r.startswith("E"))
-    claimed = re.search(r"pre-registered protocol, (\d+) hypothesis rows and (\w+) exploratory", tex)
+    claimed = re.search(r"registered protocol, (\d+) hypothesis rows and (\w+) exploratory", tex)
     if not claimed:
         bad.append("D1: the abstract no longer states the protocol size in the expected form")
     else:
@@ -411,7 +411,9 @@ def main():
     cff = ROOT / "CITATION.cff"
     if cff.exists():
         ct = " ".join(cff.read_text(encoding="utf-8").split())
-        for m in re.finditer(r"(\d+) pre-registered hypothesis rows", ct):
+        if not re.search(r"register of (\d+) hypothesis rows", ct):
+            bad.append("CITATION.cff no longer states the register size in the expected form")
+        for m in re.finditer(r"register of (\d+) hypothesis rows", ct):
             if int(m.group(1)) != h:
                 bad.append(f"CITATION.cff says {m.group(0)}; the register has {h}")
         for m in re.finditer(r"register of (\d+) logged defects", ct):

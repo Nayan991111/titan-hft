@@ -63,9 +63,9 @@ the Fano factor of counts predicts a ratio of 1.040 where the squared
 coefficient of variation of interarrival times predicts 7.444 and the measured
 ratio reaches 13.5030.
 
-All of it comes from a pre-registered protocol, 96 hypothesis rows and five
-exploratory calibrations, with thresholds fixed before each run and an exact
-sign test over launches. That protocol also failed, and how it failed is the
+All of it comes from a registered protocol, 98 hypothesis rows and five
+exploratory calibrations, with thresholds fixed in advance for 83 rows and an
+exact sign test over launches. That protocol also failed, and how it failed is the
 second contribution. Eight of those thresholds were precise, checkable,
 honoured exactly as written, and not tests of the claims they were written for.
 Pre-registration fixes a threshold; it does not aim one. We name the failure
@@ -193,8 +193,9 @@ both retain every record, so each statistic above is recomputable from the
 committed data rather than quoted from a summary.
 
 \item \textbf{A protocol built so the conclusions survive the hazard.} Every
-comparison here is pre-registered with pass and fail thresholds fixed before
-the run, measured over independent process launches, 30 for the ordering comparisons and 20 for the run-length, wait-strategy,
+comparison here has a registered row with pass and fail thresholds, and
+Section~\ref{sec:gates} says for which rows the record shows that they came
+before the run. Each is measured over independent process launches, 30 for the ordering comparisons and 20 for the run-length, wait-strategy,
 capacity and padding sweeps,
 paired within each launch and tested with an exact two-sided sign test for
 which 21 of 30 is the $p < 0.05$ threshold. Every figure regenerates from the committed
@@ -424,9 +425,9 @@ state whether a study was pre-registered, and that journals adapt review to
 accept registered reports, which they call perhaps the most promising of all
 the interventions they consider.
 
-This study is conducted that way. Ninety-six hypothesis rows and five exploratory
-calibrations carry thresholds fixed before the corresponding measurement
-existed, each registration was committed before the data it governs existed, and every verdict is recorded against the row that
+This study is conducted that way as far as its record shows. Ninety-eight hypothesis rows and five exploratory
+calibrations carry thresholds. The first 15 rows entered the register with
+their verdicts, the other 83 were committed while still unrun, and every verdict is recorded against the row that
 predicted it, refutations included. Defects found during the work are published
 in the repository rather than silently corrected, and they include the ones that
 invalidated earlier claims of this paper's own. No pre-registered microbenchmark
@@ -644,7 +645,7 @@ counters belong to whichever thread reads them.
 In the runs reported here that thread ran the consumer loop, so every counter
 figure in this paper describes the consuming side of the ring. We state this
 because it is a real limit on what the counters can settle and because we did
-not state it soon enough: a pre-registered threshold on retired store misses
+not state it soon enough: a registered threshold on retired store misses
 was written against the consumer while the arms under test differ in the
 producer's store instruction, and it returned zero on every arm of nine hundred
 records. A diagnostic that drives three passes whose L1D behaviour is fixed in
@@ -743,10 +744,12 @@ it begins rather than failing obscurely partway through.
 \subsection{Pre-registration, and the gates that enforce it}
 \label{sec:gates}
 
-Each hypothesis is a row carrying its thresholds, written and committed before
-the measurement it governs exists. The commit history shows that order for every
-row; commit times come from the measuring machine's clock, so the order is
-recorded, not independently attested. The
+Each hypothesis is a row carrying its thresholds. The commit history shows 83
+of the 98 rows committed while still unrun; the first 15, H1 to H13 with H1b and
+H3b, entered the register with their verdicts. Commit times come from the
+measuring machine's clock. GitHub's own push record, in
+\texttt{docs/registration-times.tsv}, shows the row before its data file for 68
+of the 81 rows that have run, and row and data in one push for the other 13. The
 verdict is recorded against the row that predicted it, including every
 refutation. Where a threshold failed, the registered consequence was followed
 rather than reinterpreted: the first three contributions of this paper are
@@ -775,7 +778,7 @@ Everything behind this paper is archived under a persistent identifier:
 \texttt{10.5281/zenodo.24490480}, with the working repository at
 \url{https://github.com/Nayan991111/titan-hft}. The archive carries 334641 committed records across 58 results files, the measurement harness, the
 user-space interface to the performance monitoring unit, the registration
-table of 96 hypothesis rows, the defect register of 105 entries, the analysis
+table of 98 hypothesis rows, the defect register of 105 entries, the analysis
 scripts, the eleven checks of Section~\ref{sec:gates} and this manuscript's
 source. The checks are documented separately, in \texttt{docs/gates.md}, so
 that a reader can adopt them without adopting anything else from this project.
@@ -1074,8 +1077,7 @@ as its explanation, and it moves from 0.0542 under a plain spin to 0.9661 under
 \texttt{isb}, which is the only one of the four whose body contains a
 context-synchronizing instruction. (c) is the issue-rate comparison that an
 earlier result used to exclude pipeline throttling, with the dashed line at
-1.10, the bound registered in advance as the one that would keep that exclusion
-standing. It reads 2.6935 under \texttt{isb} and 1.0800 under a plain spin, so
+1.10, the registered bound that would have kept that exclusion standing. It reads 2.6935 under \texttt{isb} and 1.0800 under a plain spin, so
 the exclusion was a property of the wait loop and is withdrawn. A result, the
 explanation given for it, and the alternative ruled out by it do not have to
 survive the same test. Drawn from
@@ -1133,7 +1135,7 @@ Holding the two arms fixed and varying only the wait strategy, the cost ratio of
 the barrier arm to the release-store arm is 0.4161 under a plain spin, 0.3849
 under the \texttt{isb} spin, 0.3945 under a yielding wait and 0.4532 under
 \texttt{wfe}. The spin against \texttt{isb} comparison is
-1.0809, inside a pre-registered band of 1.25, and the four values span less
+1.0809, inside the registered band of 1.25, and the four values span less
 than a fifth of their own size.
 The central result of this paper is a property of the ordering constructs and
 not of the idling strategy, which no earlier run in this study had established.
@@ -1159,13 +1161,13 @@ What we do claim is the correction it forces, and we ran that correction rather
 than leaving it outstanding. One result in this study, the exclusion of pipeline
 throttling as the mechanism, rested on a ratio of issue-active fractions taken
 under the \texttt{isb} wait. Re-measured across all four wait strategies, with
-the thresholds and all three outcomes fixed beforehand, the acquire-release arm
+the thresholds and all three outcomes registered, the acquire-release arm
 issues on 0.550940 of its cycles under a plain spin against 0.077303 under
 \texttt{isb}: the wait loop suppressed the quantity the earlier comparison
 divided. Under \texttt{isb} the fenced-store arm's issue-active fraction is
 2.6935 times the acquire-release arm's, which replicates the figure the
 exclusion rested on, so the earlier measurement was sound. Under a plain spin
-the same ratio is 1.0800, inside the band registered in advance as the
+the same ratio is 1.0800, inside the registered band of the
 inconclusive outcome. The two arms issue on fractions of their cycles that this
 experiment cannot distinguish, and the conclusion drawn from the earlier ratio
 does not survive. This paper therefore does not claim that pipeline throttling
@@ -1255,8 +1257,9 @@ the measurements support.
 
 \subsection{What the measurement apparatus taught us}
 
-Eight pre-registered thresholds in this study were precise, checkable, fixed
-before the data existed, and not tests of the claims they were written for. One
+Eight registered thresholds in this study were precise, checkable, and not tests
+of the claims they were written for. By the dates of the commits each was fixed
+before its data existed; GitHub's push record confirms that for three of them. One
 was written over five arms when the claim concerned a pair. One was written over
 an absolute quantity when the claim concerned a composition. One was written
 against the thread that does not execute the instruction under test. One was a
@@ -1350,9 +1353,9 @@ pipeline throttling rests on an issue-rate comparison that the same instruction
 suppresses. Neither was visible while the parameter was fixed, because its
 effect was attributed to whatever was varied against it.
 
-Both have now been re-measured against thresholds written before the data
-existed. The cost ratios survived: they move by a factor of 1.0809 between the
-two extreme wait strategies, inside a pre-registered band of 1.25. The stall
+Both have now been re-measured, against thresholds that were registered. The
+cost ratios survived: they move by a factor of 1.0809 between the
+two extreme wait strategies, inside the registered band of 1.25. The stall
 attribution did not survive, and the throttling exclusion that rested on an
 issue-rate comparison came back inconclusive rather than either confirmed or
 reversed, which is the outcome a two-sided threshold cannot express and the
@@ -1369,7 +1372,7 @@ still unresolved after adding it.
 Counting is per thread on this unit, and a counter belongs to whichever thread
 reads it. Every counter figure in this paper is therefore a figure about one
 side of the ring, and the side is named wherever a figure is quoted. A
-pre-registered threshold in this study was written against the consumer while
+registered threshold in this study was written against the consumer while
 the arms differ in the producer's store instruction, and it returned zero on
 every arm of nine hundred records before that was noticed.
 
@@ -1427,7 +1430,7 @@ what the optimiser recovered, and the bound is what we claim.
 
 The inferential statistic throughout is the exact two-sided sign test over
 independent launches, which assumes only that launches are exchangeable and
-makes no distributional assumption about latency. Ninety-six hypothesis rows
+makes no distributional assumption about latency. Ninety-eight hypothesis rows
 are registered, of which a substantial minority record refutations, and we
 apply no family-wise correction. The headline results are at
 $p = 1.86\times10^{-9}$ and $p = 1.91\times10^{-6}$ and survive any reasonable
@@ -1468,7 +1471,7 @@ this workload. We report an effect with a location and without a mechanism,
 which is less than we set out to find and is what the measurements support.
 
 The study's other contribution is methodological and was not planned. Eight
-pre-registered thresholds were honoured exactly and tested the wrong quantity,
+registered thresholds were honoured exactly and tested the wrong quantity,
 and the register that records them is published with the paper so that the
 failure mode can be criticised rather than inferred. Pre-registration in
 systems measurement prevents a threshold from moving. It does not prevent a
